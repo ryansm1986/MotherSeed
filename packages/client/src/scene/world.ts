@@ -928,6 +928,7 @@ export class WorldView {
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 260);
   private readonly playerRigs = new Map<string, ActorRig>();
   private readonly enemyRigs = new Map<string, ActorRig>();
+  private readonly corpseRigs: ActorRig[] = [];
   private readonly lootRigs = new Map<string, LootRig>();
   private readonly propSectors: PropSector[] = [];
   private readonly clock = new THREE.Clock();
@@ -1068,6 +1069,7 @@ export class WorldView {
     this.physicsWorld.step();
     this.syncPlayers(state, deltaSeconds, elapsed);
     this.syncEnemies(state, deltaSeconds, elapsed);
+    this.updateCorpses(deltaSeconds);
     this.syncLoot(state, elapsed);
     this.updateEffects(deltaSeconds);
     this.updateSectorVisibility(state);
@@ -1890,7 +1892,7 @@ if (interactorDistance > 0.0001) {
       if (seen.has(enemyId)) {
         continue;
       }
-      this.actorRoot.remove(rig.root);
+      this.spawnCorpse(rig);
       this.enemyRigs.delete(enemyId);
     }
   }
@@ -2054,6 +2056,28 @@ if (interactorDistance > 0.0001) {
       );
     }
     rig.lastHp = enemy.hp;
+  }
+
+  private spawnCorpse(rig: ActorRig): void {
+    if (!rig.usesPackModel || !rig.animationRig) {
+      this.actorRoot.remove(rig.root);
+      return;
+    }
+    rig.hpBar.group.visible = false;
+    rig.aura.visible = false;
+    rig.weaponGlow.visible = false;
+    if (rig.telegraph) {
+      rig.telegraph.root.visible = false;
+    }
+    (rig.shadow.material as THREE.MeshBasicMaterial).opacity = 0.18;
+    this.playActorClip(rig, "Death", THREE.LoopOnce, true, true, 1);
+    this.corpseRigs.push(rig);
+  }
+
+  private updateCorpses(deltaSeconds: number): void {
+    for (const rig of this.corpseRigs) {
+      rig.animationRig?.mixer.update(deltaSeconds);
+    }
   }
 
   private updateEnemyTelegraph(rig: ActorRig, enemy: RemoteEnemyView, elapsed: number): void {
