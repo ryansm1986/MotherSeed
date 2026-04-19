@@ -8,6 +8,9 @@ import type {
   WorldObstacleDefinition,
 } from "./types.js";
 
+export const CHUNK_SIZE = 64;
+export const CHUNK_SAMPLE_COUNT = 33;
+
 export interface WorldPoint {
   x: number;
   z: number;
@@ -41,7 +44,16 @@ export interface LegacyTerrainDefinition {
   pathSegments: GroundPathSegment[];
 }
 
-export type BiomeId = OverworldRegionDefinition["theme"] | "unknown";
+export enum BiomeType {
+  Unknown = 0,
+  Refuge = 1,
+  Causeway = 2,
+  Thicket = 3,
+  Rise = 4,
+  Citadel = 5,
+}
+
+export type BiomeId = BiomeType;
 
 export interface PropInstance {
   modelKey: string;

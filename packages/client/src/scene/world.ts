@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { EnemyVisualKind, hashStringSeed, overworldCamps, overworldPatrolRoutes, overworldRegions, SeededRng, WeaponFamily, worldObstacles } from "@motherseed/shared";
+import { CHUNK_SAMPLE_COUNT, CHUNK_SIZE, type ChunkData, EnemyVisualKind, hashStringSeed, overworldCamps, overworldPatrolRoutes, overworldRegions, SeededRng, WeaponFamily, worldObstacles } from "@motherseed/shared";
 import type { InputSnapshot } from "../player/controller";
 import type { ClientSettings } from "../types";
 import { RemoteEnemyView, RemotePlayerView, RoomStateView } from "../types";
@@ -100,6 +100,12 @@ type LootRig = {
   glow: THREE.Mesh;
 };
 
+type ChunkView = {
+  id: string;
+  root: THREE.Group;
+  terrain: THREE.Mesh;
+};
+
 type EffectInstance = {
   group: THREE.Group;
   age: number;
@@ -165,6 +171,7 @@ const CASTLE_TOWER_SCALE = 5.2;
 const CASTLE_PROP_SCALE = 3.4;
 const RTS_BUILDING_SCALE = 5.0;
 const RTS_PROP_SCALE = 4.5;
+const CHUNK_SAMPLE_STEP = CHUNK_SIZE / (CHUNK_SAMPLE_COUNT - 1);
 
 const WORLD_MIN_X = Math.min(...overworldRegions.map((region) => region.minX)) - 7;
 const WORLD_MAX_X = Math.max(...overworldRegions.map((region) => region.maxX)) + 7;
@@ -507,13 +514,10 @@ function createWarriorRig(color: string, family: string, seed: number): ActorRig
       transparent: true,
       opacity: 0.2,
       side: THREE.DoubleSide,
-      depthTest: false,
-      depthWrite: false,
     }),
   );
   aura.rotation.x = -Math.PI / 2;
-  aura.position.y = 0.14;
-  aura.renderOrder = 6;
+  aura.position.y = 0.035;
   root.add(aura);
 
   const body = new THREE.Group();
@@ -639,13 +643,10 @@ function createPackWarriorRig(color: string, family: string, seed: number, templ
       transparent: true,
       opacity: 0.2,
       side: THREE.DoubleSide,
-      depthTest: false,
-      depthWrite: false,
     }),
   );
   aura.rotation.x = -Math.PI / 2;
-  aura.position.y = 0.14;
-  aura.renderOrder = 6;
+  aura.position.y = 0.035;
   root.add(aura);
 
   const body = new THREE.Group();
@@ -731,13 +732,10 @@ function createPackEnemyRig(kind: string, scale: number, seed: number, template:
       transparent: true,
       opacity: 0.16,
       side: THREE.DoubleSide,
-      depthTest: false,
-      depthWrite: false,
     }),
   );
   aura.rotation.x = -Math.PI / 2;
-  aura.position.y = 0.14;
-  aura.renderOrder = 6;
+  aura.position.y = 0.035;
   root.add(aura);
 
   const body = new THREE.Group();
@@ -847,13 +845,10 @@ function createGoblinRig(kind: string, scale: number, seed: number): ActorRig {
       transparent: true,
       opacity: 0.16,
       side: THREE.DoubleSide,
-      depthTest: false,
-      depthWrite: false,
     }),
   );
   aura.rotation.x = -Math.PI / 2;
-  aura.position.y = 0.14;
-  aura.renderOrder = 6;
+  aura.position.y = 0.035;
   root.add(aura);
 
   const body = new THREE.Group();
@@ -992,6 +987,8 @@ export class WorldView {
   private readonly playerRigs = new Map<string, ActorRig>();
   private readonly enemyRigs = new Map<string, ActorRig>();
   private readonly lootRigs = new Map<string, LootRig>();
+  private readonly chunkViews = new Map<string, ChunkView>();
+  private readonly chunkData = new Map<string, ChunkData>();
   private readonly propSectors: PropSector[] = [];
   private readonly clock = new THREE.Clock();
   private readonly physicsWorld: RAPIER.World;
@@ -1006,6 +1003,7 @@ export class WorldView {
   private readonly effectRoot = new THREE.Group();
   private readonly textureLoader = new THREE.TextureLoader();
   private readonly terrainMaterial = createTerrainMaterial();
+  private readonly chunkRoadMaterial = createMaterial("#806c54", "#2b2217", 0.02);
   private readonly grassInteractor = new THREE.Vector3(9999, 0, 9999);
   private readonly grassWindDirection = new THREE.Vector2(0.88, 0.36).normalize();
   private readonly cameraLookTarget = new THREE.Vector3();
@@ -1129,10 +1127,11 @@ export class WorldView {
     return { x: worldX / length, z: worldZ / length };
   }
 
-  public update(state: RoomStateView): void {
+  public update(state: RoomStateView, chunks: ChunkData[]): void {
     this.latestState = state;
     const deltaSeconds = this.clock.getDelta();
     const elapsed = this.clock.elapsedTime;
+    this.syncChunks(chunks);
     this.physicsWorld.step();
     this.syncPlayers(state, deltaSeconds, elapsed);
     this.syncEnemies(state, deltaSeconds, elapsed);
@@ -1167,6 +1166,15 @@ export class WorldView {
     this.disposed = true;
     this.stopCameraDrag();
     this.resizeObserver.disconnect();
+    for (const view of this.chunkViews.values()) {
+      this.disposeChunkView(view);
+    }
+    this.chunkViews.clear();
+    this.chunkData.clear();
+    this.clearGroup(this.pathRoot);
+    this.clearGroup(this.boundaryRoot);
+    this.clearGroup(this.propRoot);
+    this.clearGroup(this.citadelRoot);
     this.renderer.domElement.removeEventListener("contextmenu", this.preventContextMenu);
     window.removeEventListener("mousedown", this.handleMouseDownEvent);
     window.removeEventListener("resize", this.handleResizeEvent);
@@ -1211,10 +1219,12 @@ export class WorldView {
     this.buildPaths();
     this.buildCitadel();
     this.buildBoundaries();
-    this.buildProps();
   }
 
   private clearGroup(group: THREE.Group): void {
+    for (const child of [...group.children]) {
+      this.disposeObjectResources(child);
+    }
     group.clear();
   }
 
@@ -1227,14 +1237,6 @@ export class WorldView {
   }
 
   private buildPaths(): void {
-    const pathMaterial = createMaterial("#806c54", "#2b2217", 0.02);
-    for (const segment of PATH_SEGMENTS) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(segment.w, 0.14, segment.d), pathMaterial);
-      mesh.position.set(segment.x, this.getGroundHeight(segment.x, segment.z) + 0.08, segment.z);
-      mesh.rotation.y = segment.rotation;
-      this.pathRoot.add(mesh);
-    }
-
     if (this.staticModelTemplates.size > 0) {
       this.addStaticModel(this.pathRoot, "castleStairs", {
         x: 55.5,
@@ -1352,17 +1354,19 @@ export class WorldView {
   }
 
   private getGroundHeight(x: number, z: number): number {
+    const chunk = this.getChunkForPosition(x, z);
+    if (chunk) {
+      return this.sampleChunkHeight(chunk, x, z);
+    }
     return sampleGroundHeight(x, z);
   }
 
   private createTerrainMesh(): THREE.Mesh {
     const size = MAP_SIZE + 12;
-    const geometry = new THREE.PlaneGeometry(size, size, 160, 160);
+    const geometry = new THREE.PlaneGeometry(size, size, 1, 1);
     const positions = geometry.attributes.position as THREE.BufferAttribute;
     for (let index = 0; index < positions.count; index += 1) {
-      const localX = positions.getX(index);
-      const localZ = -positions.getY(index);
-      positions.setZ(index, sampleGroundHeight(localX, localZ));
+      positions.setZ(index, -1.8);
     }
     geometry.computeVertexNormals();
     const terrain = new THREE.Mesh(geometry, this.terrainMaterial);
@@ -1373,7 +1377,6 @@ export class WorldView {
   private async loadEnvironmentAssets(): Promise<void> {
     const results = await Promise.allSettled([
       this.loadTerrainTextures(),
-      this.loadGrassField(),
       this.loadPlayerModel(),
       this.loadEnemyModels(),
       this.loadStaticEnvironmentModels(),
@@ -1387,6 +1390,7 @@ export class WorldView {
 
     if (!this.disposed) {
       this.rebuildStaticEnvironment();
+      this.rebuildChunkViews();
     }
   }
 
@@ -1583,7 +1587,17 @@ export class WorldView {
 
   private cloneStaticModel(key: string): THREE.Object3D | null {
     const template = this.staticModelTemplates.get(key);
-    return template ? template.scene.clone(true) : null;
+    if (!template) {
+      return null;
+    }
+    const clone = template.scene.clone(true);
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.userData.disposeGeometry = false;
+        child.userData.sharedMaterial = true;
+      }
+    });
+    return clone;
   }
 
   private getStaticModelSize(key: string): THREE.Vector3 | null {
@@ -2548,6 +2562,179 @@ if (interactorDistance > 0.0001) {
       this.lootRoot.remove(rig.root);
       this.lootRigs.delete(lootId);
     }
+  }
+
+  private syncChunks(chunks: ChunkData[]): void {
+    const seen = new Set<string>();
+    for (const chunk of chunks) {
+      const chunkId = `${chunk.cx}:${chunk.cz}`;
+      seen.add(chunkId);
+
+      if (this.chunkData.get(chunkId) === chunk) {
+        continue;
+      }
+
+      this.chunkData.set(chunkId, chunk);
+      const existing = this.chunkViews.get(chunkId);
+      if (existing) {
+        this.disposeChunkView(existing);
+        this.chunkViews.delete(chunkId);
+      }
+
+      const next = this.createChunkView(chunk);
+      this.chunkViews.set(chunkId, next);
+      this.worldRoot.add(next.root);
+    }
+
+    for (const [chunkId, view] of this.chunkViews.entries()) {
+      if (seen.has(chunkId)) {
+        continue;
+      }
+      this.disposeChunkView(view);
+      this.chunkViews.delete(chunkId);
+      this.chunkData.delete(chunkId);
+    }
+  }
+
+  private rebuildChunkViews(): void {
+    const chunkEntries = [...this.chunkData.entries()];
+    for (const [, view] of this.chunkViews.entries()) {
+      this.disposeChunkView(view);
+    }
+    this.chunkViews.clear();
+
+    for (const [chunkId, chunk] of chunkEntries) {
+      const view = this.createChunkView(chunk);
+      this.chunkViews.set(chunkId, view);
+      this.worldRoot.add(view.root);
+    }
+  }
+
+  private createChunkView(chunk: ChunkData): ChunkView {
+    const root = new THREE.Group();
+    const terrain = this.createChunkTerrainMesh(chunk);
+    root.add(terrain);
+    this.populateChunkRoads(root, chunk);
+
+    if (this.staticModelTemplates.size > 0) {
+      const propGroup = new THREE.Group();
+      for (const prop of chunk.props) {
+        this.addStaticModel(propGroup, prop.modelKey, {
+          x: prop.x,
+          z: prop.z,
+          scale: prop.scale * 3.6,
+          rotationY: prop.rotation,
+          yOffset: 0.02,
+        });
+      }
+      root.add(propGroup);
+    }
+
+    return {
+      id: `${chunk.cx}:${chunk.cz}`,
+      root,
+      terrain,
+    };
+  }
+
+  private createChunkTerrainMesh(chunk: ChunkData): THREE.Mesh {
+    const geometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SAMPLE_COUNT - 1, CHUNK_SAMPLE_COUNT - 1);
+    const positions = geometry.attributes.position as THREE.BufferAttribute;
+    for (let index = 0; index < positions.count; index += 1) {
+      const localX = positions.getX(index) + CHUNK_SIZE / 2;
+      const localZ = -positions.getY(index) + CHUNK_SIZE / 2;
+      positions.setZ(index, this.sampleChunkHeightLocal(chunk, localX, localZ));
+    }
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, this.terrainMaterial);
+    mesh.userData.sharedMaterial = true;
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(chunk.cx * CHUNK_SIZE + CHUNK_SIZE / 2, 0, chunk.cz * CHUNK_SIZE + CHUNK_SIZE / 2);
+    return mesh;
+  }
+
+  private populateChunkRoads(target: THREE.Object3D, chunk: ChunkData): void {
+    for (const segment of chunk.roadSegments) {
+      if (!this.chunkOwnsRoadSegment(chunk, segment)) {
+        continue;
+      }
+
+      const dx = segment.end.x - segment.start.x;
+      const dz = segment.end.z - segment.start.z;
+      const length = Math.hypot(dx, dz);
+      if (length <= 0.001) {
+        continue;
+      }
+
+      const centerX = (segment.start.x + segment.end.x) / 2;
+      const centerZ = (segment.start.z + segment.end.z) / 2;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, segment.width), this.chunkRoadMaterial);
+      mesh.userData.sharedMaterial = true;
+      mesh.position.set(centerX, this.getGroundHeight(centerX, centerZ) + 0.08, centerZ);
+      mesh.rotation.y = -Math.atan2(dz, dx);
+      target.add(mesh);
+    }
+  }
+
+  private chunkOwnsRoadSegment(chunk: ChunkData, segment: ChunkData["roadSegments"][number]): boolean {
+    const midpointX = (segment.start.x + segment.end.x) / 2;
+    const midpointZ = (segment.start.z + segment.end.z) / 2;
+    return Math.floor(midpointX / CHUNK_SIZE) === chunk.cx && Math.floor(midpointZ / CHUNK_SIZE) === chunk.cz;
+  }
+
+  private disposeChunkView(view: ChunkView): void {
+    this.worldRoot.remove(view.root);
+    this.disposeObjectResources(view.root);
+  }
+
+  private disposeObjectResources(object: THREE.Object3D): void {
+    object.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) {
+        return;
+      }
+      if (child.userData.disposeGeometry !== false) {
+        child.geometry.dispose();
+      }
+      if (child.userData.sharedMaterial === true) {
+        return;
+      }
+      if (Array.isArray(child.material)) {
+        for (const material of child.material) {
+          material.dispose();
+        }
+        return;
+      }
+      child.material.dispose();
+    });
+    object.clear();
+  }
+
+  private getChunkForPosition(x: number, z: number): ChunkData | null {
+    return this.chunkData.get(`${Math.floor(x / CHUNK_SIZE)}:${Math.floor(z / CHUNK_SIZE)}`) ?? null;
+  }
+
+  private sampleChunkHeight(chunk: ChunkData, x: number, z: number): number {
+    return this.sampleChunkHeightLocal(chunk, x - chunk.cx * CHUNK_SIZE, z - chunk.cz * CHUNK_SIZE);
+  }
+
+  private sampleChunkHeightLocal(chunk: ChunkData, localX: number, localZ: number): number {
+    const x = clamp(localX, 0, CHUNK_SIZE);
+    const z = clamp(localZ, 0, CHUNK_SIZE);
+    const gridX = x / CHUNK_SAMPLE_STEP;
+    const gridZ = z / CHUNK_SAMPLE_STEP;
+    const x0 = Math.floor(gridX);
+    const z0 = Math.floor(gridZ);
+    const x1 = Math.min(CHUNK_SAMPLE_COUNT - 1, x0 + 1);
+    const z1 = Math.min(CHUNK_SAMPLE_COUNT - 1, z0 + 1);
+    const tx = gridX - x0;
+    const tz = gridZ - z0;
+    const h00 = chunk.heightGrid[z0 * CHUNK_SAMPLE_COUNT + x0] ?? 0;
+    const h10 = chunk.heightGrid[z0 * CHUNK_SAMPLE_COUNT + x1] ?? h00;
+    const h01 = chunk.heightGrid[z1 * CHUNK_SAMPLE_COUNT + x0] ?? h00;
+    const h11 = chunk.heightGrid[z1 * CHUNK_SAMPLE_COUNT + x1] ?? h10;
+    const hx0 = THREE.MathUtils.lerp(h00, h10, tx);
+    const hx1 = THREE.MathUtils.lerp(h01, h11, tx);
+    return THREE.MathUtils.lerp(hx0, hx1, tz);
   }
 
   private updatePlayerRig(rig: ActorRig, player: RemotePlayerView, deltaSeconds: number, elapsed: number): void {

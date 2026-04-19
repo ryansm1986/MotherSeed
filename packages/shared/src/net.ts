@@ -6,3 +6,7 @@ export const MESSAGE_EQUIP_ITEM = "equip_item";
 export const MESSAGE_UNEQUIP_ITEM = "unequip_item";
 export const MESSAGE_DROP_ITEM = "drop_item";
 export const MESSAGE_REQUEST_PROFILE = "request_profile";
+export const MESSAGE_CHUNK_REQUEST = "chunk.request";
+export const MESSAGE_CHUNK_RELEASE = "chunk.release";
+export const MESSAGE_CHUNK_DATA = "chunk.data";
+export const MESSAGE_CHUNK_INVALIDATE = "chunk.invalidate";

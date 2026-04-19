@@ -1,10 +1,16 @@
 import { Client, Room } from "colyseus.js";
 import {
+  CHUNK_SIZE,
   CastWeaponSpecialRequest,
   ClientInputMessage,
+  type ChunkData,
   DropItemRequest,
   ItemSlotType,
   MESSAGE_CAST_SPECIAL,
+  MESSAGE_CHUNK_DATA,
+  MESSAGE_CHUNK_INVALIDATE,
+  MESSAGE_CHUNK_RELEASE,
+  MESSAGE_CHUNK_REQUEST,
   MESSAGE_DROP_ITEM,
   MESSAGE_EQUIP_ITEM,
   MESSAGE_INPUT,
@@ -56,11 +62,17 @@ function mapEvents(collection: RawCollection<string> | undefined): RoomStateView
   return listValues(collection).map((text) => ({ text }));
 }
 
+const MAX_CACHED_CHUNKS = 50;
+
 export class ClientSession {
   private readonly client: Client;
   private room: Room | null = null;
   private seq = 0;
   private latestProfile: SaveProfile | null = null;
+  private readonly chunks = new Map<string, ChunkData>();
+  private readonly subscribedChunkIds = new Set<string>();
+  private readonly chunkAccessOrder = new Map<string, number>();
+  private chunkAccessTick = 0;
 
   public constructor(serverUrl: string) {
     this.client = new Client(serverUrl);
@@ -79,6 +91,27 @@ export class ClientSession {
     this.room.onMessage("profile", (profile: SaveProfile) => {
       this.latestProfile = profile;
       onProfile(profile);
+    });
+    this.room.onMessage(MESSAGE_CHUNK_DATA, (message: { cx: number; cz: number; payload: Omit<ChunkData, "heightGrid" | "biomeGrid"> & { heightGrid: number[]; biomeGrid: number[] } }) => {
+      const chunkId = `${message.cx}:${message.cz}`;
+      if (!this.subscribedChunkIds.has(chunkId)) {
+        return;
+      }
+
+      this.chunks.set(chunkId, {
+        ...message.payload,
+        heightGrid: Float32Array.from(message.payload.heightGrid),
+        biomeGrid: Uint8Array.from(message.payload.biomeGrid),
+      });
+      this.touchChunk(chunkId);
+      this.evictCachedChunks();
+    });
+    this.room.onMessage(MESSAGE_CHUNK_INVALIDATE, (message: { cx: number; cz: number }) => {
+      const chunkId = `${message.cx}:${message.cz}`;
+      this.dropChunk(chunkId);
+      if (this.subscribedChunkIds.has(chunkId)) {
+        this.room?.send(MESSAGE_CHUNK_REQUEST, { cx: message.cx, cz: message.cz });
+      }
     });
     this.room.send(MESSAGE_REQUEST_PROFILE, {});
   }
@@ -106,6 +139,48 @@ export class ClientSession {
       loot: mapValues(state.loot as RawCollection<RoomStateView["loot"][number]>),
       events: mapEvents(state.events as RawCollection<string>),
     };
+  }
+
+  public chunkSnapshot(): ChunkData[] {
+    for (const chunkId of this.subscribedChunkIds) {
+      this.touchChunk(chunkId);
+    }
+    return [...this.chunks.values()];
+  }
+
+  public syncChunksAround(x: number, z: number, radius = 2): void {
+    if (!this.room) {
+      return;
+    }
+
+    const centerCx = Math.floor(x / CHUNK_SIZE);
+    const centerCz = Math.floor(z / CHUNK_SIZE);
+    const nextChunkIds = new Set<string>();
+
+    for (let offsetZ = -radius; offsetZ <= radius; offsetZ += 1) {
+      for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+        const cx = centerCx + offsetX;
+        const cz = centerCz + offsetZ;
+        const chunkId = `${cx}:${cz}`;
+        nextChunkIds.add(chunkId);
+        this.touchChunk(chunkId);
+        if (!this.subscribedChunkIds.has(chunkId)) {
+          this.subscribedChunkIds.add(chunkId);
+          this.room.send(MESSAGE_CHUNK_REQUEST, { cx, cz });
+        }
+      }
+    }
+
+    for (const chunkId of [...this.subscribedChunkIds]) {
+      if (nextChunkIds.has(chunkId)) {
+        continue;
+      }
+      this.subscribedChunkIds.delete(chunkId);
+      this.dropChunk(chunkId);
+      this.sendChunkRelease(chunkId);
+    }
+
+    this.evictCachedChunks();
   }
 
   public sendInput(input: InputSnapshot, aim: { x: number; z: number }, targetEnemyId?: string | null): void {
@@ -168,6 +243,12 @@ export class ClientSession {
   public async leave(): Promise<void> {
     const room = this.room;
     this.room = null;
+    for (const chunkId of this.subscribedChunkIds) {
+      this.sendChunkRelease(chunkId, room);
+    }
+    this.chunks.clear();
+    this.subscribedChunkIds.clear();
+    this.chunkAccessOrder.clear();
     if (!room) {
       return;
     }
@@ -176,5 +257,40 @@ export class ClientSession {
     } catch {
       room.connection?.close?.();
     }
+  }
+
+  private touchChunk(chunkId: string): void {
+    this.chunkAccessTick += 1;
+    this.chunkAccessOrder.set(chunkId, this.chunkAccessTick);
+  }
+
+  private dropChunk(chunkId: string): void {
+    this.chunks.delete(chunkId);
+    this.chunkAccessOrder.delete(chunkId);
+  }
+
+  private evictCachedChunks(): void {
+    if (this.chunks.size <= MAX_CACHED_CHUNKS) {
+      return;
+    }
+
+    const evictionCandidates = [...this.chunkAccessOrder.entries()]
+      .filter(([chunkId]) => !this.subscribedChunkIds.has(chunkId))
+      .sort((left, right) => left[1] - right[1]);
+
+    for (const [chunkId] of evictionCandidates) {
+      if (this.chunks.size <= MAX_CACHED_CHUNKS) {
+        break;
+      }
+      this.dropChunk(chunkId);
+    }
+  }
+
+  private sendChunkRelease(chunkId: string, room: Room | null = this.room): void {
+    if (!room) {
+      return;
+    }
+    const [cxText, czText] = chunkId.split(":");
+    room.send(MESSAGE_CHUNK_RELEASE, { cx: Number(cxText), cz: Number(czText) });
   }
 }

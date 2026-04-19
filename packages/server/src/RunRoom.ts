@@ -6,6 +6,7 @@ import {
   CampDefinition,
   CastWeaponSpecialRequest,
   ClientInputMessage,
+  type ChunkData,
   createStarterProfile,
   ensureStarterInventory,
   ElementType,
@@ -23,17 +24,15 @@ import {
   ItemSlotType,
   materializeLoadout,
   MESSAGE_CAST_SPECIAL,
+  MESSAGE_CHUNK_DATA,
+  MESSAGE_CHUNK_RELEASE,
+  MESSAGE_CHUNK_REQUEST,
   MESSAGE_DROP_ITEM,
   MESSAGE_EQUIP_ITEM,
   MESSAGE_INPUT,
   MESSAGE_REQUEST_PROFILE,
   MESSAGE_SET_LOADOUT,
   MESSAGE_UNEQUIP_ITEM,
-  overworldCamps,
-  overworldPatrolRoutes,
-  overworldRegions,
-  overworldSpawnPoints,
-  worldObstacles,
   PatrolRouteDefinition,
   reactions,
   ReactionTag,
@@ -50,11 +49,13 @@ import {
   UnequipItemRequest,
   WeaponFamily,
   WeaponSpecialDefinition,
-  enemyArchetypes,
 } from "@motherseed/shared";
 import { EnemyState, LootState, PlayerState, RunState } from "./schema.js";
 import { ProfileRepository } from "./profileRepository.js";
 import { markRoomCreated, markRoomDisposed, markRoomSnapshot, markSimulation, recordServerError } from "./serverStatus.js";
+import { World } from "./worldgen/index.js";
+import { chunkCoordsForPosition } from "./worldgen/chunk.js";
+import { WorldPersistence } from "./worldgen/persistence.js";
 
 type RuntimePlayer = {
   profile: SaveProfile;
@@ -132,10 +133,6 @@ type TimedEvent = {
   expiresAt: number;
 };
 
-const WORLD_MIN_X = Math.min(...overworldRegions.map((region) => region.minX)) - 4;
-const WORLD_MAX_X = Math.max(...overworldRegions.map((region) => region.maxX)) + 4;
-const WORLD_MIN_Z = Math.min(...overworldRegions.map((region) => region.minZ)) - 4;
-const WORLD_MAX_Z = Math.max(...overworldRegions.map((region) => region.maxZ)) + 4;
 const PICKUP_RADIUS = 2.25;
 const PLAYER_COLLIDER_RADIUS = 0.68;
 const DODGE_IFRAME_THRESHOLD = 0.34;
@@ -244,18 +241,25 @@ function normalizeAngle(angle: number): number {
 export class RunRoom extends Room<RunState> {
   public maxClients = 2;
 
+  private world!: World;
+  private worldPersistence!: WorldPersistence;
   private readonly runtimePlayers = new Map<string, RuntimePlayer>();
   private readonly runtimeEnemies = new Map<string, RuntimeEnemy>();
   private readonly runtimeCamps = new Map<string, RuntimeCamp>();
   private readonly runtimePatrols = new Map<string, RuntimePatrol>();
   private readonly pendingLoot = new Map<string, GeneratedItemInstance>();
   private readonly bossPhaseThresholds = new Set<number>();
+  private readonly chunkSubscriptions = new Map<string, Set<string>>();
+  private readonly warmedChunkIds = new Set<string>();
+  private readonly pendingChunkIds = new Set<string>();
   private readonly timedEvents: TimedEvent[] = [];
   private readonly sessionSeed = hashStringSeed(`overworld-${Date.now()}`);
   private profileRepository!: ProfileRepository;
 
-  public async onCreate(options: { profileRepository: ProfileRepository }): Promise<void> {
+  public async onCreate(options: { profileRepository: ProfileRepository; world: World; worldPersistence: WorldPersistence }): Promise<void> {
     this.profileRepository = options.profileRepository;
+    this.world = options.world;
+    this.worldPersistence = options.worldPersistence;
     this.setState(new RunState());
     this.state.runId = `run-${Date.now()}`;
     this.state.mapLabel = "MotherSeed Overworld";
@@ -319,6 +323,14 @@ export class RunRoom extends Room<RunState> {
       if (runtime) {
         client.send("profile", runtime.profile);
       }
+    });
+
+    this.onMessage(MESSAGE_CHUNK_REQUEST, (client, payload: { cx: number; cz: number }) => {
+      void this.handleChunkRequest(client, payload);
+    });
+
+    this.onMessage(MESSAGE_CHUNK_RELEASE, (client, payload: { cx: number; cz: number }) => {
+      this.handleChunkRelease(client, payload);
     });
 
     this.setSimulationInterval((deltaMs) => {
@@ -389,6 +401,7 @@ export class RunRoom extends Room<RunState> {
       shield: 0,
       charge: { current: 1, max: 3 },
     });
+    this.ensureChunksAroundPosition(state.x, state.z);
     markRoomSnapshot(this.state.runId, this.state.roomLabel, this.state.players.size, this.state.enemies.size, this.state.loot.size);
     this.pushEvent(`${state.name} enters ${this.state.mapLabel}.`);
   }
@@ -396,6 +409,7 @@ export class RunRoom extends Room<RunState> {
   public async onLeave(client: Client): Promise<void> {
     const runtime = this.runtimePlayers.get(client.sessionId);
     this.runtimePlayers.delete(client.sessionId);
+    this.chunkSubscriptions.delete(client.sessionId);
     this.state.players.delete(client.sessionId);
     markRoomSnapshot(this.state.runId, this.state.roomLabel, this.state.players.size, this.state.enemies.size, this.state.loot.size);
     if (runtime) {
@@ -417,10 +431,10 @@ export class RunRoom extends Room<RunState> {
     this.pendingLoot.clear();
     this.bossPhaseThresholds.clear();
     this.timedEvents.length = 0;
-    for (const camp of overworldCamps) {
+    for (const camp of this.world.camps) {
       this.spawnCamp(camp);
     }
-    for (const patrol of overworldPatrolRoutes) {
+    for (const patrol of this.world.patrolRoutes) {
       this.spawnPatrol(patrol);
     }
   }
@@ -484,7 +498,7 @@ export class RunRoom extends Room<RunState> {
     patrolId?: string,
     rewardTier: RuntimeEnemy["rewardTier"] = "normal",
   ): string | null {
-    const archetype = enemyArchetypes.find((entry) => entry.id === archetypeId);
+    const archetype = this.world.getEnemyArchetype(archetypeId);
     if (!archetype) {
       return null;
     }
@@ -602,6 +616,7 @@ export class RunRoom extends Room<RunState> {
       const next = this.resolveWorldCollision(state.x, state.z, PLAYER_COLLIDER_RADIUS);
       state.x = next.x;
       state.z = next.z;
+      this.ensureChunksAroundPosition(state.x, state.z);
       if (runtime.dodgeTimer <= 0 && state.animationTimer <= 0) {
         state.animationState = AnimationState.Run;
       }
@@ -1043,14 +1058,15 @@ export class RunRoom extends Room<RunState> {
   }
 
   private resolveWorldCollision(x: number, z: number, radius: number): { x: number; z: number } {
+    const bounds = this.world.bounds;
     const next = {
-      x: clamp(x, WORLD_MIN_X + radius, WORLD_MAX_X - radius),
-      z: clamp(z, WORLD_MIN_Z + radius, WORLD_MAX_Z - radius),
+      x: clamp(x, bounds.minX + radius, bounds.maxX - radius),
+      z: clamp(z, bounds.minZ + radius, bounds.maxZ - radius),
     };
 
     for (let iteration = 0; iteration < 4; iteration += 1) {
       let adjusted = false;
-      for (const obstacle of worldObstacles) {
+      for (const obstacle of this.world.getObstaclesInBox(next.x - radius, next.x + radius, next.z - radius, next.z + radius)) {
         const halfWidth = obstacle.width / 2;
         const halfDepth = obstacle.depth / 2;
         const nearestX = clamp(next.x, obstacle.x - halfWidth, obstacle.x + halfWidth);
@@ -1085,8 +1101,8 @@ export class RunRoom extends Room<RunState> {
           }
         }
 
-        next.x = clamp(next.x, WORLD_MIN_X + radius, WORLD_MAX_X - radius);
-        next.z = clamp(next.z, WORLD_MIN_Z + radius, WORLD_MAX_Z - radius);
+        next.x = clamp(next.x, bounds.minX + radius, bounds.maxX - radius);
+        next.z = clamp(next.z, bounds.minZ + radius, bounds.maxZ - radius);
       }
       if (!adjusted) {
         break;
@@ -1301,7 +1317,7 @@ export class RunRoom extends Room<RunState> {
   }
 
   private spawnBossAdds(archetypeIds: string[]): void {
-    const bossCamp = overworldCamps.find((camp) => camp.id === "boss-seed-rise");
+    const bossCamp = this.world.getCamp("boss-seed-rise");
     if (!bossCamp) {
       return;
     }
@@ -1337,7 +1353,7 @@ export class RunRoom extends Room<RunState> {
       state.alive = false;
       state.animationState = AnimationState.Hurt;
       this.pushEvent(`${state.name} falls to ${sourceName}.`);
-      const spawn = overworldSpawnPoints.find((entry) => entry.safe) ?? overworldSpawnPoints[0]!;
+      const spawn = this.world.getDefaultSafeSpawnPoint();
       const spawnPosition = this.resolveWorldCollision(spawn.x, spawn.z, PLAYER_COLLIDER_RADIUS);
       state.hp = Math.round(state.maxHp * 0.5);
       state.alive = true;
@@ -1608,7 +1624,7 @@ export class RunRoom extends Room<RunState> {
   private updateWorldState(): void {
     const referencePlayer = [...this.state.players.values()].find((player) => player.alive) ?? [...this.state.players.values()][0];
     if (referencePlayer) {
-      const region = this.regionForPosition(referencePlayer.x, referencePlayer.z);
+      const region = this.world.getRegionAt(referencePlayer.x, referencePlayer.z);
       this.state.areaName = region?.name ?? "Wilderness";
       this.state.roomLabel = this.state.areaName;
       this.state.threatBand = region ? this.threatBandFor(region.threat) : "Low";
@@ -1619,7 +1635,7 @@ export class RunRoom extends Room<RunState> {
           .filter((enemy) => Math.hypot(enemy.x - referencePlayer.x, enemy.z - referencePlayer.z) <= 18)
           .reduce((sum, enemy) => sum + enemy.threat, 0)
       : 0;
-    const regionThreat = referencePlayer ? this.regionForPosition(referencePlayer.x, referencePlayer.z)?.threat ?? 0.1 : 0.1;
+    const regionThreat = referencePlayer ? this.world.getRegionAt(referencePlayer.x, referencePlayer.z)?.threat ?? 0.1 : 0.1;
     this.state.encounterIntensity = Math.min(1, 0.18 + regionThreat * 0.45 + Math.min(0.4, nearbyThreat * 0.08));
     if (this.state.enemies.size === 0) {
       this.state.objective = "Explore the overworld.";
@@ -1645,9 +1661,7 @@ export class RunRoom extends Room<RunState> {
   }
 
   private updatePlayerSpawnProgress(profile: SaveProfile, state: PlayerState): void {
-    const safeSpawn = overworldSpawnPoints.find(
-      (entry) => entry.safe && Math.hypot(entry.x - state.x, entry.z - state.z) <= 8,
-    );
+    const safeSpawn = this.world.findSafeSpawnPointNear(state.x, state.z, 8);
     if (!safeSpawn || profile.lastSpawnPointId === safeSpawn.id) {
       return;
     }
@@ -1656,11 +1670,11 @@ export class RunRoom extends Room<RunState> {
   }
 
   private findPreferredSpawnPoint(profile: SaveProfile) {
-    const savedSpawn = overworldSpawnPoints.find((entry) => entry.id === profile.lastSpawnPointId);
+    const savedSpawn = profile.lastSpawnPointId ? this.world.getSpawnPoint(profile.lastSpawnPointId) : undefined;
     if (savedSpawn?.safe) {
       return savedSpawn;
     }
-    return overworldSpawnPoints.find((entry) => entry.safe) ?? overworldSpawnPoints[0]!;
+    return this.world.getDefaultSafeSpawnPoint();
   }
 
   private tryPickupNearbyLoot(playerId: string, playerState: PlayerState, runtime: RuntimePlayer): void {
@@ -1751,10 +1765,6 @@ export class RunRoom extends Room<RunState> {
     return [...this.state.enemies.values()].filter((enemy) => Math.hypot(enemy.x - x, enemy.z - z) <= radius);
   }
 
-  private regionForPosition(x: number, z: number) {
-    return overworldRegions.find((region) => x >= region.minX && x <= region.maxX && z >= region.minZ && z <= region.maxZ);
-  }
-
   private threatBandFor(threat: number): string {
     if (threat < 0.25) {
       return "Low";
@@ -1769,8 +1779,62 @@ export class RunRoom extends Room<RunState> {
   }
 
   private describeCamp(camp: CampDefinition): string {
-    const region = this.regionForPosition(camp.x, camp.z);
+    const region = this.world.getRegionAt(camp.x, camp.z);
     return region ? `${region.name} camp` : "goblin camp";
+  }
+
+  private ensureChunksAroundPosition(x: number, z: number): void {
+    const { cx, cz } = chunkCoordsForPosition(x, z);
+    for (let offsetZ = -1; offsetZ <= 1; offsetZ += 1) {
+      for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+        this.ensureChunk(cx + offsetX, cz + offsetZ);
+      }
+    }
+  }
+
+  private ensureChunk(cx: number, cz: number): void {
+    const chunkId = `${cx}:${cz}`;
+    if (this.warmedChunkIds.has(chunkId) || this.pendingChunkIds.has(chunkId)) {
+      return;
+    }
+
+    this.pendingChunkIds.add(chunkId);
+    void this.worldPersistence
+      .ensureChunk(this.world, cx, cz)
+      .then(() => {
+        this.warmedChunkIds.add(chunkId);
+      })
+      .catch((error) => {
+        recordServerError(`world.chunk.${chunkId}`, error);
+      })
+      .finally(() => {
+        this.pendingChunkIds.delete(chunkId);
+      });
+  }
+
+  private async handleChunkRequest(client: Client, payload: { cx: number; cz: number }): Promise<void> {
+    const subscriptionSet = this.chunkSubscriptions.get(client.sessionId) ?? new Set<string>();
+    this.chunkSubscriptions.set(client.sessionId, subscriptionSet);
+    subscriptionSet.add(`${payload.cx}:${payload.cz}`);
+
+    const chunk = await this.worldPersistence.ensureChunk(this.world, payload.cx, payload.cz);
+    client.send(MESSAGE_CHUNK_DATA, {
+      cx: payload.cx,
+      cz: payload.cz,
+      payload: this.serializeChunk(chunk),
+    });
+  }
+
+  private handleChunkRelease(client: Client, payload: { cx: number; cz: number }): void {
+    this.chunkSubscriptions.get(client.sessionId)?.delete(`${payload.cx}:${payload.cz}`);
+  }
+
+  private serializeChunk(chunk: ChunkData) {
+    return {
+      ...chunk,
+      heightGrid: Array.from(chunk.heightGrid),
+      biomeGrid: Array.from(chunk.biomeGrid),
+    };
   }
 
   private setPlayerAnimation(state: PlayerState, animation: AnimationState, duration: number): void {

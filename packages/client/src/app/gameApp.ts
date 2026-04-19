@@ -14,7 +14,7 @@ import {
   RoomStateView,
   UiState,
 } from "../types";
-import { attachInventoryHandlers, createShell, renderGameCursor, renderHud, renderInventory, renderShellState, renderTooltip } from "../ui/dom";
+import { attachInventoryHandlers, createShell, renderGameCursor, renderHud, renderHoverInspect, renderInventory, renderShellState, renderTooltip } from "../ui/dom";
 
 export class GameApp {
   private readonly refs = createShell();
@@ -74,6 +74,7 @@ export class GameApp {
     });
     attachInventoryHandlers(this.refs, {
       onSelect: (selection) => this.handleSelectInventory(selection),
+      onHover: (selection) => this.handleHoverInventory(selection),
       onEquipItem: (item) => this.handleEquipItem(item),
       onUnequipSlot: (slot) => this.handleUnequipSlot(slot),
       onDropItem: (item) => this.handleDropItem(item),
@@ -125,8 +126,14 @@ export class GameApp {
     }
 
     this.roomSnapshot = this.session?.snapshot() ?? this.roomSnapshot;
+    if (this.roomSnapshot) {
+      const localPlayer = this.roomSnapshot.players.find((player) => player.id === this.session?.sessionId) ?? this.roomSnapshot.players[0];
+      if (localPlayer) {
+        this.session?.syncChunksAround(localPlayer.x, localPlayer.z);
+      }
+    }
     if (this.world && this.roomSnapshot) {
-      this.world.update(this.roomSnapshot);
+      this.world.update(this.roomSnapshot, this.session?.chunkSnapshot() ?? []);
       const clickedTarget = this.world.consumeTargetSelection();
       if (clickedTarget !== undefined) {
         this.currentTargetEnemyId = clickedTarget;
@@ -331,6 +338,15 @@ export class GameApp {
       this.uiState.inventoryContextMenu = null;
     }
     this.renderUi();
+  }
+
+  /**
+   * Hover handler — updates only the inspect/tooltip panel.
+   * Must NOT call renderUi / touch the backpack grid innerHTML, because that would
+   * destroy the DOM node between mousedown and mouseup and prevent click events.
+   */
+  private handleHoverInventory(selection: InventorySelection | null): void {
+    renderHoverInspect(this.refs, selection, this.uiState.profile);
   }
 
   private selectionsEqual(a: InventorySelection | null, b: InventorySelection | null): boolean {

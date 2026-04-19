@@ -41,7 +41,10 @@ export type DomRefs = {
 };
 
 export type InventoryHandlers = {
+  /** Fired on click/right-click — may trigger a full re-render with selection highlight. */
   onSelect: (selection: InventorySelection | null) => void;
+  /** Fired on mouseover — must NOT trigger a grid re-render; only updates the inspect panel. */
+  onHover: (selection: InventorySelection | null) => void;
   onEquipItem: (item: GeneratedItemInstance) => void;
   onUnequipSlot: (slot: ItemSlotType) => void;
   onDropItem: (item: GeneratedItemInstance) => void;
@@ -100,6 +103,8 @@ function renderInventoryIcon(slot: ItemSlotType, family?: WeaponFamily | string)
 
 function setScreenVisibility(element: HTMLElement, visible: boolean): void {
   element.classList.toggle("screen-hidden", !visible);
+  element.inert = !visible;
+  element.setAttribute("aria-hidden", visible ? "false" : "true");
 }
 
 const minimapBounds = (() => {
@@ -742,13 +747,15 @@ export function attachInventoryHandlers(refs: DomRefs, handlers: InventoryHandle
     handlers.onOpenContextMenu(selection, { x: event.clientX, y: event.clientY });
   });
 
-  // Hover to select (live tooltip). Use mouseover with delegation.
+  // Hover — only updates the inspect/tooltip panel; must NOT call onSelect because
+  // that triggers handleSelectInventory → renderUi → backpackGrid.innerHTML reset,
+  // which destroys the DOM node between mousedown and mouseup and prevents click.
   refs.inventoryOverlay.addEventListener("mouseover", (event) => {
     const target = event.target as HTMLElement | null;
-    const selection = resolveSelectionFromElement(target);
-    if (selection) {
-      handlers.onSelect(selection);
-    }
+    handlers.onHover(resolveSelectionFromElement(target));
+  });
+  refs.inventoryOverlay.addEventListener("mouseleave", () => {
+    handlers.onHover(null);
   });
 
   refs.backpackFilter.addEventListener("change", () => {
@@ -763,11 +770,17 @@ export function attachInventoryHandlers(refs: DomRefs, handlers: InventoryHandle
     if (isInteractiveInput(event.target)) return;
     const key = event.key;
     if (key === "Escape") {
+      // stopPropagation prevents the window-level InputController from also
+      // seeing this keydown. Without it: DOM handler closes the inventory first
+      // (inventoryOpen → false), then the InputController sees pauseToggled=true,
+      // handlePauseToggle finds inventoryOpen=false, and opens the pause menu.
       event.preventDefault();
+      event.stopPropagation();
       handlers.onCloseContextMenu();
       handlers.onClose();
     } else if (key === "Delete" || key === "Backspace") {
       event.preventDefault();
+      event.stopPropagation();
       const selection = resolveSelectionFromElement(document.activeElement as HTMLElement | null);
       const active = selection ?? null;
       if (active?.kind === "backpack") {
@@ -778,6 +791,7 @@ export function attachInventoryHandlers(refs: DomRefs, handlers: InventoryHandle
       const selection = resolveSelectionFromElement(document.activeElement as HTMLElement | null);
       if (!selection) return;
       event.preventDefault();
+      event.stopPropagation();
       if (selection.kind === "backpack") {
         const item = resolveSelectionItem(selection);
         if (item) handlers.onEquipItem(item);
@@ -1024,4 +1038,19 @@ export function renderTooltip(refs: DomRefs, selection: InventorySelection | nul
     inventoryRenderState.inventoryById = new Map(profile.inventory.map((entry) => [entry.id, entry]));
   }
   renderInspectPanel(refs, resolveSelectionItem(selection), profile, selection);
+}
+
+/**
+ * Update only the inspect/tooltip panel for the hovered selection.
+ * Does NOT touch the backpack grid or equipment panel — safe to call from mouseover
+ * without risking a grid rebuild that would break in-progress click events.
+ */
+export function renderHoverInspect(refs: DomRefs, hoverSelection: InventorySelection | null, profile: SaveProfile | null): void {
+  if (profile) {
+    inventoryRenderState.profile = profile;
+    if (inventoryRenderState.inventoryById.size === 0) {
+      inventoryRenderState.inventoryById = new Map(profile.inventory.map((entry) => [entry.id, entry]));
+    }
+  }
+  renderInspectPanel(refs, resolveSelectionItem(hoverSelection), profile, hoverSelection);
 }

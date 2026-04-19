@@ -24,6 +24,31 @@ The game currently has a fully hand-authored world: all camps, patrol routes, ob
 
 ---
 
+## Repo Progress
+
+**Last updated:** 2026-04-19
+
+- [x] **Step 1** completed
+  - Added `packages/shared/src/worldgen-types.ts`
+  - Added `packages/server/src/worldgen/legacyScenario.ts`
+- [x] **Step 2** completed
+  - Added `packages/server/src/worldgen/index.ts` with `World`
+  - `packages/server/src/RunRoom.ts` now reads legacy world data through `World`
+- [x] **Step 3** completed
+  - Added `packages/server/src/worldgen/chunk.ts` and `packages/server/src/worldgen/persistence.ts`
+  - Server bootstraps `packages/server/data/worlds/shard-1/world.json`
+  - Chunk files are being baked under `packages/server/data/worlds/shard-1/chunks/`
+- [ ] **Step 4** in progress
+  - Landed: shared chunk message constants, server `chunk.request`/`chunk.release` handlers, client chunk cache/subscription sync
+  - Landed: initial chunk terrain + prop rendering path in `packages/client/src/scene/world.ts` with chunk-height sampling fallback
+  - Landed: server-side hot chunk LRU in `packages/server/src/worldgen/persistence.ts`
+  - Landed: chunk road meshes now render from streamed data, replacing the old global path surface path in `packages/client/src/scene/world.ts`
+  - Landed: `world.ts` now disposes chunk/static rebuild geometry more safely without disposing shared GLTF template resources
+  - Landed: `packages/client/src/net/clientSession.ts` now ignores late `chunk.data` for released chunks, sends `chunk.release` on disconnect, and enforces a bounded client cache budget
+  - Remaining: remove more legacy static-world assumptions from `world.ts`, and verify no geometry leaks in an actual play session
+
+---
+
 ## Architecture Overview
 
 ### World Lifecycle
@@ -310,9 +335,9 @@ Each step is a separate PR. Steps 1–4 have **zero visible gameplay change**.
 
 ## Verification Checklist (per step)
 
-- [ ] **Step 1**: `tsc --noEmit` passes; server starts; game plays identically
-- [ ] **Step 2**: Server starts; all enemy spawns, pathing, collisions work; no WORLD_MIN/MAX references outside World object
-- [ ] **Step 3**: `worlds/shard-1/` directory created on first start; chunks/*.json appear as players load areas; server restart reloads world without regeneration
+- [x] **Step 1**: `tsc --noEmit` passes; server starts; game plays identically
+- [x] **Step 2**: Server starts; all enemy spawns, pathing, collisions work; no WORLD_MIN/MAX references outside World object
+- [x] **Step 3**: `worlds/shard-1/` directory created on first start; chunks/*.json appear as players load areas; server restart reloads world without regeneration
 - [ ] **Step 4**: Client loads chunks dynamically; prop count in DevTools stays bounded as player moves; no geometry leaks on chunk eviction
 - [ ] **Step 5**: Height values match between server (`getHeightAt`) and client (interpolated from chunk grid) — check enemy Y vs. visual ground
 - [ ] **Step 6**: Forest zone visible in client with correct biome props; citadel still renders and boss fight works
