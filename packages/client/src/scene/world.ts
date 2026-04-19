@@ -2158,6 +2158,8 @@ if (interactorDistance > 0.0001) {
         return { name: "Run_Weapon", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1.1 };
       case "dodge":
         return { name: "Roll", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.2 };
+      case "jump":
+        return { name: "Jump", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.0 };
       case "attack_melee":
       case "attack":
         return { name: "Sword_Attack", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.15 };
@@ -2296,6 +2298,17 @@ if (interactorDistance > 0.0001) {
         rig.parts.leftLeg.rotation.x = 0.5;
         rig.parts.rightLeg.rotation.x = 0.4;
         break;
+      case "jump": {
+        const jumpT = clamp(rig.animAge / 0.55, 0, 1);
+        const arc = Math.sin(jumpT * Math.PI);
+        rig.parts.body.position.y = 0.9 + arc * 0.9;
+        rig.parts.torso.rotation.x = -arc * 0.18;
+        rig.parts.leftArm.rotation.x = arc * 0.5;
+        rig.parts.rightArm.rotation.x = arc * 0.5;
+        rig.parts.leftLeg.rotation.x = -arc * 0.7;
+        rig.parts.rightLeg.rotation.x = -arc * 0.7;
+        break;
+      }
       case "attack_melee":
       case "attack":
         {
@@ -2548,6 +2561,9 @@ if (interactorDistance > 0.0001) {
         break;
       case "dodge":
         this.spawnPulseEffect(new THREE.Vector3(player.x, groundY + 0.15, player.z), "#d6e4c2", 1.6, 0.2);
+        break;
+      case "jump":
+        this.spawnPulseEffect(new THREE.Vector3(player.x, groundY + 0.05, player.z), "#c8e8f0", 1.2, 0.18);
         break;
       default:
         break;

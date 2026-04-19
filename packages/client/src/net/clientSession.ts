@@ -119,6 +119,7 @@ export class ClientSession {
       aimX: aim.x,
       aimZ: aim.z,
       dodge: input.dodge,
+      jump: input.jump,
       interact: input.interact,
     };
     if (targetEnemyId) {

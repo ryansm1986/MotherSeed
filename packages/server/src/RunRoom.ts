@@ -61,6 +61,7 @@ type RuntimePlayer = {
   attackTimer: number;
   specialTimer: number;
   dodgeTimer: number;
+  jumpTimer: number;
   shield: number;
   charge: RuntimeChargeState;
 };
@@ -275,6 +276,13 @@ export class RunRoom extends Room<RunState> {
           this.setPlayerAnimation(state, AnimationState.Dodge, 0.32);
         }
       }
+      if (message.jump && runtime.jumpTimer <= 0) {
+        runtime.jumpTimer = 0.55;
+        const state = this.state.players.get(client.sessionId);
+        if (state) {
+          this.setPlayerAnimation(state, AnimationState.Jump, 0.55);
+        }
+      }
     });
 
     this.onMessage(MESSAGE_CAST_SPECIAL, (client, message: CastWeaponSpecialRequest) => {
@@ -347,11 +355,13 @@ export class RunRoom extends Room<RunState> {
         aimX: 0,
         aimZ: -1,
         dodge: false,
+        jump: false,
         interact: false,
       },
       attackTimer: 0,
       specialTimer: 0,
       dodgeTimer: 0,
+      jumpTimer: 0,
       shield: 0,
       charge: { current: 1, max: 3 },
     });
@@ -524,11 +534,12 @@ export class RunRoom extends Room<RunState> {
       runtime.attackTimer = Math.max(0, runtime.attackTimer - deltaSeconds);
       runtime.specialTimer = Math.max(0, runtime.specialTimer - deltaSeconds);
       runtime.dodgeTimer = Math.max(0, runtime.dodgeTimer - deltaSeconds);
+      runtime.jumpTimer = Math.max(0, runtime.jumpTimer - deltaSeconds);
       state.specialCooldown = runtime.specialTimer;
       state.dodgeCooldown = runtime.dodgeTimer;
       state.shield = runtime.shield;
       state.animationTimer = Math.max(0, state.animationTimer - deltaSeconds);
-      if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0) {
+      if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0 && runtime.jumpTimer <= 0) {
         state.animationState = AnimationState.Idle;
       }
       this.movePlayer(state, runtime, deltaSeconds);
@@ -552,10 +563,10 @@ export class RunRoom extends Room<RunState> {
       const next = this.resolveWorldCollision(state.x, state.z, PLAYER_COLLIDER_RADIUS);
       state.x = next.x;
       state.z = next.z;
-      if (runtime.dodgeTimer <= 0 && state.animationTimer <= 0) {
+      if (runtime.dodgeTimer <= 0 && runtime.jumpTimer <= 0 && state.animationTimer <= 0) {
         state.animationState = AnimationState.Run;
       }
-    } else if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0) {
+    } else if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0 && runtime.jumpTimer <= 0) {
       state.animationState = AnimationState.Idle;
     }
   }

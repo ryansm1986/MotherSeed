@@ -92,6 +92,7 @@ export enum AnimationState {
   Idle = "idle",
   Run = "run",
   Dodge = "dodge",
+  Jump = "jump",
   AttackMelee = "attack_melee",
   AttackRanged = "attack_ranged",
   SpecialMelee = "special_melee",
@@ -473,6 +474,7 @@ export interface ClientInputMessage {
   aimX: number;
   aimZ: number;
   dodge: boolean;
+  jump: boolean;
   interact: boolean;
 }
 
