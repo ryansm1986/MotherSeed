@@ -114,7 +114,7 @@ export class GameApp {
       this.currentTargetEnemyId = null;
     }
 
-    if (this.uiState.screen === "playing" && this.roomSnapshot) {
+    if (this.uiState.screen === "playing") {
       this.flushInput(this.roomSnapshot);
     }
 
@@ -224,7 +224,7 @@ export class GameApp {
     this.refs.viewport.innerHTML = "";
   }
 
-  private flushInput(room: RoomStateView): void {
+  private flushInput(room: RoomStateView | null): void {
     if (!this.session?.sessionId) {
       return;
     }
@@ -239,7 +239,7 @@ export class GameApp {
       moveX: movement.x,
       moveZ: movement.z,
     };
-    const aim = this.world?.getAimVector(room) ?? { x: 0, z: -1 };
+    const aim = room ? this.world?.getAimVector(room) ?? { x: 0, z: -1 } : { x: 0, z: -1 };
     this.session.sendInput(snapshot, aim, this.currentTargetEnemyId);
     if (snapshot.castSpecial) {
       this.session.castSpecial(aim, this.currentTargetEnemyId);

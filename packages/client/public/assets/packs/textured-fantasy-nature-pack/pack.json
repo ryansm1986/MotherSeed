@@ -1,0 +1,57 @@
+{
+  "id": "textured-fantasy-nature-pack",
+  "name": "Texture Fantasy Nature Pack",
+  "category": "nature",
+  "provider": "google-drive-folder",
+  "license": "CC0 1.0",
+  "preferredRuntimeFormat": "FBX",
+  "rawDir": "assets/raw/textured-fantasy-nature-pack",
+  "publicDir": "packages/client/public/assets/packs/textured-fantasy-nature-pack",
+  "starterUse": [
+    "trees",
+    "bushes",
+    "flowers",
+    "mushrooms",
+    "forest fillers"
+  ],
+  "notes": "Use this as the first-pass foliage library to replace placeholder vegetation and keep style cohesion with the RTS pack.",
+  "sources": [
+    {
+      "kind": "home",
+      "url": "https://quaternius.com/packs/texturedfantasynature.html"
+    },
+    {
+      "kind": "download",
+      "url": "https://drive.google.com/drive/folders/1WKJe-QxkPs_zb8CVhxPhYT57EsY5tGD3?usp=sharing"
+    }
+  ],
+  "status": "staged",
+  "runtimeFileCount": 24,
+  "runtimeFiles": [
+    "Blends/Textures/Flower.png",
+    "Blends/Textures/Flower2.png",
+    "Blends/Textures/Flower3.png",
+    "Blends/Textures/Flower4.png",
+    "Blends/Textures/Mushroom.png",
+    "Blends/Textures/Tree.png",
+    "Blends/Textures/Tree2.png",
+    "Blends/Textures/Tree3.png",
+    "Blends/Textures/Tree4.png",
+    "Blends/Textures/Tree5.png",
+    "Blends/Textures/Tree6.png",
+    "Blends/Textures/Tree7.png",
+    "FBX/BigBush.fbx",
+    "FBX/BigTree.fbx",
+    "FBX/BigTree2.fbx",
+    "FBX/BiggerBush.fbx",
+    "FBX/Bush.fbx",
+    "FBX/Flower.fbx",
+    "FBX/Flower2.fbx",
+    "FBX/Flower3.fbx",
+    "FBX/Mushroom.fbx",
+    "FBX/SmallTree.fbx",
+    "FBX/Tree.fbx",
+    "Preview.png"
+  ],
+  "stagedAt": "2026-04-19T03:02:47.896Z"
+}

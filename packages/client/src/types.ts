@@ -57,6 +57,12 @@ export type RemoteEnemyView = {
   threat: number;
   animationState: string;
   animationTimer: number;
+  attackKind: string;
+  attackPhase: string;
+  attackTimer: number;
+  attackFacing: number;
+  attackRange: number;
+  attackWidth: number;
   reactionTags: Array<{ tag: string; sourcePlayerId?: string; expiresAt?: number }>;
 };
 
@@ -73,7 +79,7 @@ export type RemoteLootView = {
 
 export type RemoteEventView = {
   text: string;
-  expiresAt: number;
+  expiresAt?: number;
 };
 
 export type RoomStateView = {

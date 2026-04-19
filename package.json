@@ -6,6 +6,10 @@
     "packages/*"
   ],
   "scripts": {
+    "assets:fetch": "node ./scripts/fetch-asset-packs.mjs",
+    "assets:sync": "npm run assets:fetch && npm run assets:stage",
+    "assets:stage": "node ./scripts/stage-asset-packs.mjs",
+    "assets:stage:clean": "node ./scripts/stage-asset-packs.mjs --clean",
     "build": "npm run build -w @motherseed/shared && npm run build -w @motherseed/server && npm run build -w @motherseed/client",
     "dev:client": "npm run dev -w @motherseed/client",
     "dev:server": "npm run dev -w @motherseed/server",

@@ -636,7 +636,7 @@ export const rooms: RoomDefinition[] = [
 ];
 
 export const overworldSpawnPoints: OverworldSpawnPoint[] = [
-  { id: "spawn-refuge", x: -78, z: 72, safe: true, label: "Refuge Edge" },
+  { id: "spawn-refuge", x: -70, z: 64, safe: true, label: "Refuge Edge" },
   { id: "spawn-causeway", x: -18, z: 20, safe: false, label: "Broken Causeway" },
 ];
 
@@ -712,19 +712,19 @@ export const overworldRegions: OverworldRegionDefinition[] = [
 ];
 
 export const overworldCamps: CampDefinition[] = [
-  { id: "camp-refuge-1", x: -58, z: 50, radius: 10, leashRadius: 18, enemyArchetypes: ["goblin-scout", "goblin-scout"], elite: false, respawnSeconds: 50, rewardTier: "normal" },
-  { id: "camp-causeway-1", x: -22, z: 28, radius: 12, leashRadius: 20, enemyArchetypes: ["goblin-scout", "goblin-raider", "goblin-raider"], elite: false, respawnSeconds: 60, rewardTier: "normal" },
+  { id: "camp-refuge-1", x: -58, z: 50, radius: 10, leashRadius: 18, enemyArchetypes: ["goblin-scout"], elite: false, respawnSeconds: 50, rewardTier: "normal" },
+  { id: "camp-causeway-1", x: -22, z: 28, radius: 12, leashRadius: 20, enemyArchetypes: ["goblin-scout", "goblin-raider"], elite: false, respawnSeconds: 60, rewardTier: "normal" },
   { id: "camp-causeway-2", x: -4, z: 4, radius: 12, leashRadius: 20, enemyArchetypes: ["goblin-shaman", "goblin-raider"], elite: false, respawnSeconds: 60, rewardTier: "normal" },
-  { id: "camp-thicket-1", x: 12, z: 16, radius: 14, leashRadius: 22, enemyArchetypes: ["goblin-scout", "goblin-raider", "goblin-shaman"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
-  { id: "camp-thicket-2", x: 28, z: -6, radius: 14, leashRadius: 22, enemyArchetypes: ["goblin-raider", "goblin-raider", "goblin-shaman"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
-  { id: "camp-thicket-3", x: 42, z: 20, radius: 15, leashRadius: 24, enemyArchetypes: ["goblin-scout", "goblin-shaman", "goblin-raider"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
-  { id: "camp-rise-1", x: 58, z: -20, radius: 15, leashRadius: 26, enemyArchetypes: ["goblin-raider", "goblin-shaman", "goblin-elite"], elite: true, respawnSeconds: 120, rewardTier: "elite" },
+  { id: "camp-thicket-1", x: 12, z: 16, radius: 14, leashRadius: 22, enemyArchetypes: ["goblin-raider", "goblin-shaman"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
+  { id: "camp-thicket-2", x: 28, z: -6, radius: 14, leashRadius: 22, enemyArchetypes: ["goblin-raider", "goblin-shaman"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
+  { id: "camp-thicket-3", x: 42, z: 20, radius: 15, leashRadius: 24, enemyArchetypes: ["goblin-scout", "goblin-raider"], elite: false, respawnSeconds: 70, rewardTier: "normal" },
+  { id: "camp-rise-1", x: 58, z: -20, radius: 15, leashRadius: 26, enemyArchetypes: ["goblin-shaman", "goblin-elite"], elite: true, respawnSeconds: 120, rewardTier: "elite" },
   { id: "elite-pocket-1", x: 18, z: -28, radius: 16, leashRadius: 24, enemyArchetypes: ["goblin-elite", "goblin-shaman"], elite: true, respawnSeconds: 140, rewardTier: "elite" },
   { id: "elite-pocket-2", x: 68, z: -38, radius: 15, leashRadius: 25, enemyArchetypes: ["goblin-elite", "goblin-shaman"], elite: true, respawnSeconds: 160, rewardTier: "elite" },
-  { id: "camp-citadel-gate", x: 70, z: -50, radius: 6, leashRadius: 18, enemyArchetypes: ["goblin-scout", "goblin-raider", "goblin-raider", "goblin-shaman"], elite: true, respawnSeconds: 130, rewardTier: "elite" },
-  { id: "camp-citadel-west", x: 60, z: -60, radius: 5, leashRadius: 16, enemyArchetypes: ["goblin-raider", "goblin-scout", "goblin-shaman"], elite: true, respawnSeconds: 120, rewardTier: "elite" },
+  { id: "camp-citadel-gate", x: 70, z: -50, radius: 6, leashRadius: 18, enemyArchetypes: ["goblin-raider", "goblin-raider", "goblin-shaman"], elite: true, respawnSeconds: 130, rewardTier: "elite" },
+  { id: "camp-citadel-west", x: 60, z: -60, radius: 5, leashRadius: 16, enemyArchetypes: ["goblin-raider", "goblin-shaman"], elite: true, respawnSeconds: 120, rewardTier: "elite" },
   { id: "camp-citadel-east", x: 86, z: -60, radius: 5, leashRadius: 16, enemyArchetypes: ["goblin-raider", "goblin-shaman"], elite: true, respawnSeconds: 120, rewardTier: "elite" },
-  { id: "camp-citadel-keep", x: 73, z: -61, radius: 4, leashRadius: 18, enemyArchetypes: ["goblin-elite", "goblin-raider", "goblin-shaman"], elite: true, respawnSeconds: 150, rewardTier: "elite" },
+  { id: "camp-citadel-keep", x: 73, z: -61, radius: 4, leashRadius: 18, enemyArchetypes: ["goblin-elite", "goblin-shaman"], elite: true, respawnSeconds: 150, rewardTier: "elite" },
   { id: "boss-seed-rise", x: 73, z: -73, radius: 4, leashRadius: 20, enemyArchetypes: ["goblin-boss"], elite: true, respawnSeconds: 9999, rewardTier: "boss" },
 ];
 
@@ -759,7 +759,7 @@ export const overworldPatrolRoutes: PatrolRouteDefinition[] = [
       { x: 56, z: 10 },
       { x: 40, z: 4 },
     ],
-    enemyArchetypes: ["goblin-raider", "goblin-raider", "goblin-scout"],
+    enemyArchetypes: ["goblin-raider", "goblin-scout"],
     aggroRadius: 11,
   },
   {
@@ -771,7 +771,7 @@ export const overworldPatrolRoutes: PatrolRouteDefinition[] = [
       { x: 86, z: -52 },
       { x: 76, z: -47 },
     ],
-    enemyArchetypes: ["goblin-scout", "goblin-raider", "goblin-scout"],
+    enemyArchetypes: ["goblin-scout", "goblin-raider"],
     aggroRadius: 12,
   },
   {

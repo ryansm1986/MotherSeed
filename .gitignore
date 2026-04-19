@@ -5,3 +5,8 @@ coverage/
 *.log
 package-lock.json
 packages/server/data/
+assets/raw/*
+!assets/raw/README.md
+drive-folder.html
+poly-ultimate.html
+poly-model.html

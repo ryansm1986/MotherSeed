@@ -220,7 +220,7 @@ export function createShell(): DomRefs {
           <p><strong>Click enemy</strong> target enemy</p>
           <p><strong>Tab</strong> cycle target</p>
           <p><strong>WASD</strong> move</p>
-          <p><strong>Space</strong> dodge</p>
+          <p><strong>Space</strong> dodge enemy telegraphs</p>
           <p><strong>F</strong> weapon special</p>
           <p><strong>E</strong> pick up loot</p>
           <p><strong>I</strong> inventory and equipment</p>
@@ -477,15 +477,16 @@ export function renderInventory(
   }
 
   const loadout = materializeLoadout(profile);
+  const inventoryById = new Map(profile.inventory.map((item) => [item.id, item]));
   const equippedById = new Set(Object.values(profile.equipped));
   const backpackItems = profile.inventory.filter((item) => !equippedById.has(item.id));
   const equipmentMarkup = slotOrder
     .map(({ slot, label }) => {
-      const equippedId = profile.equipped[slot];
-      const item = profile.inventory.find((entry) => entry.id === equippedId);
+      const item = inventoryById.get(profile.equipped[slot]);
       if (!item) {
         return `
           <button
+            type="button"
             class="equip-slot equip-slot--icon-only equip-slot--empty"
             data-slot="${slot}"
             title="${label} slot"
@@ -497,9 +498,9 @@ export function renderInventory(
       }
       return `
         <button
+          type="button"
           class="equip-slot equip-slot--icon-only ${rarityClass(item.rarity)}"
           data-slot="${slot}"
-          data-item-id="${item.id}"
           title="${item.name}"
           aria-label="${label}: ${item.name}"
         >
@@ -517,8 +518,9 @@ export function renderInventory(
     }
     return `
       <button
+        type="button"
         class="backpack-slot backpack-slot--icon-only ${rarityClass(item.rarity)}"
-        data-item-id="${item.id}"
+        data-backpack-index="${index}"
         title="${item.name}"
         aria-label="${item.name}"
       >
@@ -544,35 +546,40 @@ export function renderInventory(
     <div class="backpack-grid">${backpackMarkup}</div>
   `;
   for (const slotButton of refs.equipmentPanel.querySelectorAll<HTMLButtonElement>(".equip-slot")) {
-    slotButton.addEventListener("click", () => {
+    slotButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       const slot = slotButton.dataset.slot as ItemSlotType | undefined;
       if (slot) {
         onUnequipSlot(slot);
       }
     });
     slotButton.addEventListener("mouseenter", () => {
-      const itemId = slotButton.dataset.itemId;
-      onHoverItem(profile.inventory.find((entry) => entry.id === itemId) ?? null);
+      const slot = slotButton.dataset.slot as ItemSlotType | undefined;
+      onHoverItem(slot ? (inventoryById.get(profile.equipped[slot]) ?? null) : null);
     });
     slotButton.addEventListener("mouseleave", () => onHoverItem(null));
   }
 
-  for (const backpackButton of refs.backpackPanel.querySelectorAll<HTMLButtonElement>(".backpack-slot[data-item-id]")) {
-    backpackButton.addEventListener("click", () => {
-      const itemId = backpackButton.dataset.itemId;
-      const item = profile.inventory.find((entry) => entry.id === itemId);
+  for (const backpackButton of refs.backpackPanel.querySelectorAll<HTMLButtonElement>(".backpack-slot[data-backpack-index]")) {
+    backpackButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const index = Number(backpackButton.dataset.backpackIndex);
+      const item = Number.isInteger(index) ? backpackItems[index] : undefined;
       if (item) {
         onEquipItem(item);
       }
     });
     backpackButton.addEventListener("mouseenter", () => {
-      const itemId = backpackButton.dataset.itemId;
-      onHoverItem(profile.inventory.find((entry) => entry.id === itemId) ?? null);
+      const index = Number(backpackButton.dataset.backpackIndex);
+      onHoverItem(Number.isInteger(index) ? backpackItems[index] ?? null : null);
     });
     backpackButton.addEventListener("contextmenu", (event) => {
       event.preventDefault();
-      const itemId = backpackButton.dataset.itemId;
-      const item = profile.inventory.find((entry) => entry.id === itemId);
+      event.stopPropagation();
+      const index = Number(backpackButton.dataset.backpackIndex);
+      const item = Number.isInteger(index) ? backpackItems[index] : undefined;
       if (item) {
         onOpenContextMenu(item, { x: event.clientX, y: event.clientY });
       }
@@ -581,17 +588,18 @@ export function renderInventory(
   }
 
   const activeContextMenu = contextMenu;
-  const selectedItem = activeContextMenu ? profile.inventory.find((entry) => entry.id === activeContextMenu.itemId) ?? null : null;
+  const selectedItem = activeContextMenu ? inventoryById.get(activeContextMenu.itemId) ?? null : null;
   if (open && selectedItem && activeContextMenu) {
     refs.inventoryContextMenu.innerHTML = `
-      <button class="inventory-context-menu__action" data-action="equip">Equip</button>
-      <button class="inventory-context-menu__action inventory-context-menu__action--danger" data-action="drop">Drop</button>
+      <button type="button" class="inventory-context-menu__action" data-action="equip">Equip</button>
+      <button type="button" class="inventory-context-menu__action inventory-context-menu__action--danger" data-action="drop">Drop</button>
     `;
     refs.inventoryContextMenu.style.left = `${Math.min(activeContextMenu.x, window.innerWidth - 144)}px`;
     refs.inventoryContextMenu.style.top = `${Math.min(activeContextMenu.y, window.innerHeight - 108)}px`;
     setScreenVisibility(refs.inventoryContextMenu, true);
     for (const actionButton of refs.inventoryContextMenu.querySelectorAll<HTMLButtonElement>(".inventory-context-menu__action")) {
       actionButton.addEventListener("click", (event) => {
+        event.preventDefault();
         event.stopPropagation();
         const action = actionButton.dataset.action;
         if (action === "equip" || action === "drop") {

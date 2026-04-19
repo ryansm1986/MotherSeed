@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "generatedAt": "2026-04-19T03:02:47.992Z",
+  "packs": [
+    {
+      "id": "ultimate-fantasy-rts",
+      "name": "Ultimate Fantasy RTS",
+      "category": "environment",
+      "provider": "google-drive-folder",
+      "license": "CC0 1.0",
+      "publicDir": "packages/client/public/assets/packs/ultimate-fantasy-rts",
+      "status": "staged",
+      "runtimeFileCount": 102,
+      "starterUse": [
+        "buildings",
+        "fortifications",
+        "market props",
+        "trees",
+        "terrain dressing"
+      ],
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://quaternius.com/packs/ultimatefantasyrts.html"
+        },
+        {
+          "kind": "download",
+          "url": "https://drive.google.com/drive/folders/1h7sztlZyavWla-JDk3jp6KiWDdMh08yd?usp=sharing"
+        },
+        {
+          "kind": "mirror",
+          "url": "https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU"
+        }
+      ]
+    },
+    {
+      "id": "rpg-character-pack",
+      "name": "RPG Character Pack",
+      "category": "characters",
+      "provider": "google-drive-folder",
+      "license": "CC0 1.0",
+      "publicDir": "packages/client/public/assets/packs/rpg-character-pack",
+      "status": "staged",
+      "runtimeFileCount": 19,
+      "starterUse": [
+        "player variants",
+        "npc silhouettes",
+        "enemy stand-ins",
+        "animation retargeting source"
+      ],
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://quaternius.com/packs/rpgcharacters.html"
+        },
+        {
+          "kind": "download",
+          "url": "https://drive.google.com/drive/folders/1MIRQXLfTd21HMI5rwOb6Xy0rv0xv1m8b?usp=sharing"
+        }
+      ]
+    },
+    {
+      "id": "textured-fantasy-nature-pack",
+      "name": "Texture Fantasy Nature Pack",
+      "category": "nature",
+      "provider": "google-drive-folder",
+      "license": "CC0 1.0",
+      "publicDir": "packages/client/public/assets/packs/textured-fantasy-nature-pack",
+      "status": "staged",
+      "runtimeFileCount": 24,
+      "starterUse": [
+        "trees",
+        "bushes",
+        "flowers",
+        "mushrooms",
+        "forest fillers"
+      ],
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://quaternius.com/packs/texturedfantasynature.html"
+        },
+        {
+          "kind": "download",
+          "url": "https://drive.google.com/drive/folders/1WKJe-QxkPs_zb8CVhxPhYT57EsY5tGD3?usp=sharing"
+        }
+      ]
+    },
+    {
+      "id": "ultimate-monsters",
+      "name": "Ultimate Monsters",
+      "category": "enemies",
+      "provider": "google-drive-folder",
+      "license": "CC0 1.0",
+      "publicDir": "packages/client/public/assets/packs/ultimate-monsters",
+      "status": "staged",
+      "runtimeFileCount": 60,
+      "starterUse": [
+        "enemy replacements",
+        "elite variants",
+        "boss silhouettes",
+        "combat animation source"
+      ],
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://quaternius.com/packs/ultimatemonsters.html"
+        },
+        {
+          "kind": "download",
+          "url": "https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C?usp=sharing"
+        }
+      ]
+    }
+  ]
+}

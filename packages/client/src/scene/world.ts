@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { EnemyVisualKind, hashStringSeed, overworldCamps, overworldPatrolRoutes, overworldRegions, SeededRng, WeaponFamily, worldObstacles } from "@motherseed/shared";
 import type { InputSnapshot } from "../player/controller";
@@ -14,6 +16,24 @@ type PropSector = {
 type HpBarRig = {
   group: THREE.Group;
   fill: THREE.Mesh;
+};
+
+type AttackTelegraphRig = {
+  root: THREE.Group;
+  mesh: THREE.Mesh;
+  material: THREE.MeshBasicMaterial;
+  geometryKey: string;
+};
+
+type PlayerModelTemplate = {
+  scene: THREE.Object3D;
+  clips: THREE.AnimationClip[];
+};
+
+type ActorAnimationRig = {
+  mixer: THREE.AnimationMixer;
+  actions: Map<string, THREE.AnimationAction>;
+  activeClip: string | null;
 };
 
 type ActorParts = {
@@ -34,6 +54,7 @@ type ActorRig = {
   weaponGlow: THREE.Mesh;
   hpBar: HpBarRig;
   shadow: THREE.Mesh;
+  telegraph: AttackTelegraphRig | undefined;
   parts: ActorParts;
   seed: number;
   displayX: number;
@@ -44,8 +65,12 @@ type ActorRig = {
   familyOrKind: string;
   lastAnimationState: string;
   lastAnimationTimer: number;
+  lastAttackPhase: string;
+  lastAttackKind: string;
   animAge: number;
   lastHp: number;
+  usesPackModel: boolean;
+  animationRig?: ActorAnimationRig;
 };
 
 type LootRig = {
@@ -58,6 +83,28 @@ type EffectInstance = {
   age: number;
   ttl: number;
   update: (progress: number, deltaSeconds: number) => void;
+};
+
+type GrassShaderUniforms = {
+  uTime: { value: number };
+  uWindDirection: { value: THREE.Vector2 };
+  uInteractor: { value: THREE.Vector3 };
+  uInteractRadius: { value: number };
+  uBladeHeight: { value: number };
+};
+
+type TextureLoadOptions = {
+  colorSpace?: THREE.ColorSpace;
+  flipY?: boolean;
+  repeat?: { x: number; y: number };
+};
+
+const ENEMY_MODEL_PATHS: Record<string, string> = {
+  [EnemyVisualKind.GoblinScout]: "/assets/packs/ultimate-monsters/Big/glTF/Orc.gltf",
+  [EnemyVisualKind.GoblinRaider]: "/assets/packs/ultimate-monsters/Big/glTF/Tribal.gltf",
+  [EnemyVisualKind.GoblinShaman]: "/assets/packs/ultimate-monsters/Big/glTF/BlueDemon.gltf",
+  [EnemyVisualKind.GoblinElite]: "/assets/packs/ultimate-monsters/Big/glTF/Orc_Skull.gltf",
+  [EnemyVisualKind.GoblinBoss]: "/assets/packs/ultimate-monsters/Big/glTF/Yeti.gltf",
 };
 
 const WORLD_MIN_X = Math.min(...overworldRegions.map((region) => region.minX)) - 7;
@@ -253,6 +300,16 @@ function lerpAngle(current: number, target: number, alpha: number): number {
   return current + delta * alpha;
 }
 
+function normalizeAngle(angle: number): number {
+  while (angle > Math.PI) {
+    angle -= Math.PI * 2;
+  }
+  while (angle < -Math.PI) {
+    angle += Math.PI * 2;
+  }
+  return angle;
+}
+
 function createMaterial(color: string, emissive = "#000000", emissiveIntensity = 0.05): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color,
@@ -261,6 +318,17 @@ function createMaterial(color: string, emissive = "#000000", emissiveIntensity =
     roughness: 0.88,
     metalness: 0.1,
     flatShading: true,
+  });
+}
+
+function createTerrainMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: "#b6c99a",
+    emissive: "#1a2518",
+    emissiveIntensity: 0.03,
+    roughness: 0.96,
+    metalness: 0,
+    normalScale: new THREE.Vector2(0.5, 0.5),
   });
 }
 
@@ -279,6 +347,40 @@ function createHpBar(): HpBarRig {
   group.add(background);
   group.add(fill);
   return { group, fill };
+}
+
+function enemyAttackColor(element: string): string {
+  switch (element) {
+    case "fire":
+      return "#ff9863";
+    case "lightning":
+      return "#8dd5ff";
+    case "ice":
+      return "#d8f6ff";
+    case "poison":
+      return "#9dfb87";
+    default:
+      return "#ffd17e";
+  }
+}
+
+function createAttackTelegraph(): AttackTelegraphRig {
+  const material = new THREE.MeshBasicMaterial({
+    color: "#ffd17e",
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 40), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = 7;
+  const root = new THREE.Group();
+  root.visible = false;
+  root.position.y = 0.08;
+  root.add(mesh);
+  return { root, mesh, material, geometryKey: "" };
 }
 
 function createWeaponMesh(family: string, color: string): THREE.Group {
@@ -441,6 +543,7 @@ function createWarriorRig(color: string, family: string, seed: number): ActorRig
     weaponGlow,
     hpBar,
     shadow,
+    telegraph: undefined,
     parts: { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, weapon, accent: crest },
     seed,
     displayX: 0,
@@ -451,8 +554,201 @@ function createWarriorRig(color: string, family: string, seed: number): ActorRig
     familyOrKind: family,
     lastAnimationState: "idle",
     lastAnimationTimer: 0,
+    lastAttackPhase: "idle",
+    lastAttackKind: "none",
     animAge: 0,
     lastHp: 0,
+    usesPackModel: false,
+  };
+}
+
+function createPackWarriorRig(color: string, family: string, seed: number, template: PlayerModelTemplate): ActorRig {
+  const root = new THREE.Group();
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.72, 18),
+    new THREE.MeshBasicMaterial({ color: "#09110b", transparent: true, opacity: 0.34 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.78, 1.08, 36),
+    new THREE.MeshBasicMaterial({
+      color: "#c9f898",
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = 0.14;
+  aura.renderOrder = 6;
+  root.add(aura);
+
+  const body = new THREE.Group();
+  root.add(body);
+
+  const model = cloneSkeleton(template.scene);
+  body.add(model);
+
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = new Map<string, THREE.AnimationAction>();
+  for (const clip of template.clips) {
+    actions.set(clip.name, mixer.clipAction(clip));
+  }
+
+  const torso = new THREE.Group();
+  const head = new THREE.Group();
+  const leftArm = new THREE.Group();
+  const rightArm = new THREE.Group();
+  const leftLeg = new THREE.Group();
+  const rightLeg = new THREE.Group();
+  const weapon = new THREE.Group();
+
+  const weaponMount = model.getObjectByName("Weapon.R") ?? model.getObjectByName("Warrior_Sword") ?? body;
+  weapon.position.set(0, 0.16, 0);
+  weaponMount.add(weapon);
+
+  const weaponGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 12, 12),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.26 }),
+  );
+  weapon.add(weaponGlow);
+
+  const hpBar = createHpBar();
+  hpBar.group.position.y = 2.35;
+  root.add(hpBar.group);
+
+  return {
+    root,
+    aura,
+    weaponGlow,
+    hpBar,
+    shadow,
+    telegraph: undefined,
+    parts: { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, weapon },
+    seed,
+    displayX: 0,
+    displayZ: 0,
+    lastX: 0,
+    lastZ: 0,
+    facing: 0,
+    familyOrKind: family,
+    lastAnimationState: "idle",
+    lastAnimationTimer: 0,
+    lastAttackPhase: "idle",
+    lastAttackKind: "none",
+    animAge: 0,
+    lastHp: 0,
+    usesPackModel: true,
+    animationRig: {
+      mixer,
+      actions,
+      activeClip: null,
+    },
+  };
+}
+
+function createPackEnemyRig(kind: string, scale: number, seed: number, template: PlayerModelTemplate): ActorRig {
+  const palette = goblinPalette(kind);
+  const root = new THREE.Group();
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.74 * scale, 18),
+    new THREE.MeshBasicMaterial({ color: "#070d08", transparent: true, opacity: 0.34 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.74 * scale, 0.98 * scale, 32),
+    new THREE.MeshBasicMaterial({
+      color: palette.glow,
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = 0.14;
+  aura.renderOrder = 6;
+  root.add(aura);
+
+  const body = new THREE.Group();
+  body.scale.setScalar(scale);
+  root.add(body);
+
+  const model = cloneSkeleton(template.scene);
+  body.add(model);
+
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = new Map<string, THREE.AnimationAction>();
+  for (const clip of template.clips) {
+    actions.set(clip.name, mixer.clipAction(clip));
+  }
+
+  const torso = new THREE.Group();
+  const head = new THREE.Group();
+  const leftArm = new THREE.Group();
+  const rightArm = new THREE.Group();
+  const leftLeg = new THREE.Group();
+  const rightLeg = new THREE.Group();
+  const weapon = new THREE.Group();
+
+  let weaponMount: THREE.Object3D = body;
+  model.traverse((child) => {
+    if (weaponMount === body && child.name.toLowerCase().includes("weapon")) {
+      weaponMount = child;
+    }
+  });
+  weapon.position.set(0, 0.18, 0);
+  weaponMount.add(weapon);
+
+  const weaponGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12 * scale, 10, 10),
+    new THREE.MeshBasicMaterial({ color: palette.glow, transparent: true, opacity: 0.2 }),
+  );
+  weapon.add(weaponGlow);
+
+  const hpBar = createHpBar();
+  hpBar.group.position.y = 2.05 * scale;
+  root.add(hpBar.group);
+
+  const telegraph = createAttackTelegraph();
+  root.add(telegraph.root);
+
+  return {
+    root,
+    aura,
+    weaponGlow,
+    hpBar,
+    shadow,
+    telegraph,
+    parts: { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, weapon },
+    seed,
+    displayX: 0,
+    displayZ: 0,
+    lastX: 0,
+    lastZ: 0,
+    facing: 0,
+    familyOrKind: kind,
+    lastAnimationState: "idle",
+    lastAnimationTimer: 0,
+    lastAttackPhase: "idle",
+    lastAttackKind: "none",
+    animAge: 0,
+    lastHp: 0,
+    usesPackModel: true,
+    animationRig: {
+      mixer,
+      actions,
+      activeClip: null,
+    },
   };
 }
 
@@ -573,6 +869,8 @@ function createGoblinRig(kind: string, scale: number, seed: number): ActorRig {
   const hpBar = createHpBar();
   hpBar.group.position.y = 2.05 * scale;
   root.add(hpBar.group);
+  const telegraph = createAttackTelegraph();
+  root.add(telegraph.root);
 
   return {
     root,
@@ -580,6 +878,7 @@ function createGoblinRig(kind: string, scale: number, seed: number): ActorRig {
     weaponGlow,
     hpBar,
     shadow,
+    telegraph,
     parts: { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, weapon },
     seed,
     displayX: 0,
@@ -590,8 +889,11 @@ function createGoblinRig(kind: string, scale: number, seed: number): ActorRig {
     familyOrKind: kind,
     lastAnimationState: "idle",
     lastAnimationTimer: 0,
+    lastAttackPhase: "idle",
+    lastAttackKind: "none",
     animAge: 0,
     lastHp: 0,
+    usesPackModel: false,
   };
 }
 
@@ -623,17 +925,22 @@ export class WorldView {
 
   private readonly viewportElement: HTMLElement;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+  private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 260);
   private readonly playerRigs = new Map<string, ActorRig>();
   private readonly enemyRigs = new Map<string, ActorRig>();
   private readonly lootRigs = new Map<string, LootRig>();
   private readonly propSectors: PropSector[] = [];
   private readonly clock = new THREE.Clock();
   private readonly physicsWorld: RAPIER.World;
+  private readonly resizeObserver: ResizeObserver;
   private readonly worldRoot = new THREE.Group();
   private readonly actorRoot = new THREE.Group();
   private readonly lootRoot = new THREE.Group();
   private readonly effectRoot = new THREE.Group();
+  private readonly textureLoader = new THREE.TextureLoader();
+  private readonly terrainMaterial = createTerrainMaterial();
+  private readonly grassInteractor = new THREE.Vector3(9999, 0, 9999);
+  private readonly grassWindDirection = new THREE.Vector2(0.88, 0.36).normalize();
   private readonly cameraLookTarget = new THREE.Vector3();
   private readonly cameraFocusPoint = new THREE.Vector3();
   private readonly effects: EffectInstance[] = [];
@@ -656,6 +963,7 @@ export class WorldView {
   private localPlayerId: string | null = null;
   private cameraInputEnabled = false;
   private cameraDragActive = false;
+  private disposed = false;
   private pointerOverViewport = false;
   private pointerScreenX = 0;
   private pointerScreenY = 0;
@@ -672,19 +980,29 @@ export class WorldView {
   private latestState: RoomStateView | null = null;
   private selectedTargetEnemyId: string | null = null;
   private pendingTargetSelection: string | null | undefined;
+  private grassMaterial: THREE.MeshStandardMaterial | null = null;
+  private grassShaderUniforms: GrassShaderUniforms | null = null;
+  private terrainMesh: THREE.Mesh | null = null;
+  private playerModelTemplate: PlayerModelTemplate | null = null;
+  private readonly enemyModelTemplates = new Map<string, PlayerModelTemplate>();
 
   public constructor(container: HTMLElement) {
     this.viewportElement = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.domElement.style.width = "100%";
+    this.renderer.domElement.style.height = "100%";
     this.renderer.shadowMap.enabled = false;
     container.append(this.renderer.domElement);
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(container);
+    this.handleResize();
     this.scene.background = new THREE.Color("#9ab6a2");
     this.scene.fog = new THREE.Fog("#9cb39b", 70, 165);
     this.camera.position.set(0, 8.8, 9.4);
     this.physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.setupScene();
+    void this.loadEnvironmentAssets();
     this.renderer.domElement.addEventListener("contextmenu", this.preventContextMenu);
     window.addEventListener("mousedown", this.handleMouseDownEvent);
     window.addEventListener("resize", this.handleResizeEvent);
@@ -755,6 +1073,7 @@ export class WorldView {
     this.updateSectorVisibility(state);
     this.updateEncounterFeedback(state);
     this.updateCamera(state);
+    this.updateGrass(state, elapsed);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -777,7 +1096,9 @@ export class WorldView {
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.stopCameraDrag();
+    this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener("contextmenu", this.preventContextMenu);
     window.removeEventListener("mousedown", this.handleMouseDownEvent);
     window.removeEventListener("resize", this.handleResizeEvent);
@@ -807,7 +1128,8 @@ export class WorldView {
     );
     underlay.position.y = -2.9;
     this.worldRoot.add(underlay);
-    this.worldRoot.add(this.createTerrainMesh());
+    this.terrainMesh = this.createTerrainMesh();
+    this.worldRoot.add(this.terrainMesh);
 
     this.buildPaths();
     this.buildCitadel();
@@ -906,9 +1228,358 @@ export class WorldView {
       positions.setZ(index, sampleGroundHeight(localX, localZ));
     }
     geometry.computeVertexNormals();
-    const terrain = new THREE.Mesh(geometry, createMaterial("#6a765a", "#1a2518", 0.04));
+    const terrain = new THREE.Mesh(geometry, this.terrainMaterial);
     terrain.rotation.x = -Math.PI / 2;
     return terrain;
+  }
+
+  private async loadEnvironmentAssets(): Promise<void> {
+    try {
+      await Promise.all([this.loadTerrainTextures(), this.loadGrassField(), this.loadPlayerModel(), this.loadEnemyModels()]);
+    } catch (error) {
+      console.error("Failed to load world environment assets.", error);
+    }
+  }
+
+  private loadTexture(url: string, options: TextureLoadOptions = {}): Promise<THREE.Texture> {
+    return new Promise((resolve, reject) => {
+      this.textureLoader.load(
+        url,
+        (texture) => {
+          if (this.disposed) {
+            texture.dispose();
+            resolve(texture);
+            return;
+          }
+          texture.colorSpace = options.colorSpace ?? THREE.NoColorSpace;
+          texture.flipY = options.flipY ?? texture.flipY;
+          if (options.repeat) {
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(options.repeat.x, options.repeat.y);
+          }
+          texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+          texture.needsUpdate = true;
+          resolve(texture);
+        },
+        undefined,
+        reject,
+      );
+    });
+  }
+
+  private async loadTerrainTextures(): Promise<void> {
+    const terrainRepeat = Math.max(10, Math.round(MAP_SIZE / 6));
+    const repeat = { x: terrainRepeat, y: terrainRepeat };
+    const [colorMap, normalMap, roughnessMap] = await Promise.all([
+      this.loadTexture("/assets/grass/Grass007_1K-JPG/Grass007_1K-JPG_Color.jpg", { colorSpace: THREE.SRGBColorSpace, repeat }),
+      this.loadTexture("/assets/grass/Grass007_1K-JPG/Grass007_1K-JPG_NormalGL.jpg", { repeat }),
+      this.loadTexture("/assets/grass/Grass007_1K-JPG/Grass007_1K-JPG_Roughness.jpg", { repeat }),
+    ]);
+    if (this.disposed) {
+      colorMap.dispose();
+      normalMap.dispose();
+      roughnessMap.dispose();
+      return;
+    }
+    this.terrainMaterial.map = colorMap;
+    this.terrainMaterial.normalMap = normalMap;
+    this.terrainMaterial.roughnessMap = roughnessMap;
+    this.terrainMaterial.needsUpdate = true;
+  }
+
+  private async loadGrassField(): Promise<void> {
+    const loader = new GLTFLoader();
+    const [gltf, alphaMap] = await Promise.all([
+      loader.loadAsync("/assets/grass/polyhaven/grass_medium_02/grass_medium_02_1k.gltf"),
+      this.loadTexture("/assets/grass/polyhaven/grass_medium_02/textures/grass_medium_02_alpha_1k.png", { flipY: false }),
+    ]);
+    if (this.disposed) {
+      alphaMap.dispose();
+      return;
+    }
+
+    gltf.scene.updateMatrixWorld(true);
+    const sourceMeshes: THREE.Mesh[] = [];
+    gltf.scene.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        sourceMeshes.push(child);
+      }
+    });
+    if (sourceMeshes.length === 0) {
+      alphaMap.dispose();
+      return;
+    }
+
+    const firstSourceMesh = sourceMeshes[0];
+    if (!firstSourceMesh) {
+      alphaMap.dispose();
+      return;
+    }
+
+    const sourceMaterial = firstSourceMesh.material;
+    if (!(sourceMaterial instanceof THREE.MeshStandardMaterial)) {
+      alphaMap.dispose();
+      return;
+    }
+
+    this.grassMaterial = this.createGrassMaterial(sourceMaterial, alphaMap);
+    this.buildGrassField(sourceMeshes, this.grassMaterial);
+  }
+
+  private async loadPlayerModel(): Promise<void> {
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync("/assets/packs/rpg-character-pack/glTF/Warrior.gltf");
+    if (this.disposed) {
+      return;
+    }
+    const scene = this.normalizeCharacterModel(gltf.scene, 1.92);
+    this.playerModelTemplate = {
+      scene,
+      clips: gltf.animations,
+    };
+  }
+
+  private async loadEnemyModels(): Promise<void> {
+    const loader = new GLTFLoader();
+    const results = await Promise.all(
+      Object.entries(ENEMY_MODEL_PATHS).map(async ([kind, url]) => {
+        const gltf = await loader.loadAsync(url);
+        if (this.disposed) {
+          return null;
+        }
+        return [
+          kind,
+          {
+            scene: this.normalizeCharacterModel(gltf.scene, 1.7),
+            clips: gltf.animations,
+          },
+        ] as const;
+      }),
+    );
+
+    if (this.disposed) {
+      return;
+    }
+
+    for (const entry of results) {
+      if (!entry) {
+        continue;
+      }
+      this.enemyModelTemplates.set(entry[0], entry[1]);
+    }
+  }
+
+  private normalizeCharacterModel(source: THREE.Object3D, targetHeight: number): THREE.Object3D {
+    source.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(source);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const scale = size.y > 0.0001 ? targetHeight / size.y : 1;
+
+    source.scale.setScalar(scale);
+    source.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.frustumCulled = false;
+      }
+    });
+    source.updateMatrixWorld(true);
+    return source;
+  }
+
+  private createGrassMaterial(sourceMaterial: THREE.MeshStandardMaterial, alphaMap: THREE.Texture): THREE.MeshStandardMaterial {
+    alphaMap.colorSpace = THREE.NoColorSpace;
+    alphaMap.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    alphaMap.needsUpdate = true;
+
+    if (sourceMaterial.map) {
+      sourceMaterial.map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    }
+    if (sourceMaterial.normalMap) {
+      sourceMaterial.normalMap.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    }
+    if (sourceMaterial.roughnessMap) {
+      sourceMaterial.roughnessMap.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    }
+
+    const material = new THREE.MeshStandardMaterial({
+      color: "#d7e3af",
+      emissive: "#15200f",
+      emissiveIntensity: 0.04,
+      map: sourceMaterial.map ?? null,
+      normalMap: sourceMaterial.normalMap ?? null,
+      roughnessMap: sourceMaterial.roughnessMap ?? null,
+      metalnessMap: sourceMaterial.metalnessMap ?? null,
+      alphaMap,
+      alphaTest: 0.42,
+      transparent: false,
+      side: THREE.DoubleSide,
+      roughness: 0.96,
+      metalness: 0,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+    });
+
+    const uniforms: GrassShaderUniforms = {
+      uTime: { value: 0 },
+      uWindDirection: { value: this.grassWindDirection.clone() },
+      uInteractor: { value: this.grassInteractor },
+      uInteractRadius: { value: 3.2 },
+      uBladeHeight: { value: 0.42 },
+    };
+
+    material.onBeforeCompile = (shader) => {
+      this.grassShaderUniforms = uniforms;
+      shader.uniforms.uTime = uniforms.uTime;
+      shader.uniforms.uWindDirection = uniforms.uWindDirection;
+      shader.uniforms.uInteractor = uniforms.uInteractor;
+      shader.uniforms.uInteractRadius = uniforms.uInteractRadius;
+      shader.uniforms.uBladeHeight = uniforms.uBladeHeight;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform float uTime;
+uniform vec2 uWindDirection;
+uniform vec3 uInteractor;
+uniform float uInteractRadius;
+uniform float uBladeHeight;
+`,
+        )
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+vec4 tuftWorld = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+float bladeMask = clamp((position.y + 0.01) / uBladeHeight, 0.0, 1.0);
+float windPhase = uTime * 1.75 + dot(tuftWorld.xz, uWindDirection * 2.8);
+float gust = sin(windPhase) * 0.08 + cos(windPhase * 0.47 + tuftWorld.x * 1.6) * 0.04;
+transformed.x += gust * bladeMask;
+transformed.z += gust * 0.55 * bladeMask;
+
+vec2 toInteractor = tuftWorld.xz - uInteractor.xz;
+float interactorDistance = length(toInteractor);
+float interactStrength = (1.0 - smoothstep(0.0, uInteractRadius, interactorDistance)) * bladeMask;
+if (interactorDistance > 0.0001) {
+  vec2 away = normalize(toInteractor);
+  transformed.x += away.x * interactStrength * 0.34;
+  transformed.z += away.y * interactStrength * 0.34;
+  transformed.y -= interactStrength * 0.18;
+}
+`,
+        );
+    };
+    material.customProgramCacheKey = () => "motherseed-grass-v1";
+    return material;
+  }
+
+  private buildGrassField(sourceMeshes: THREE.Mesh[], material: THREE.MeshStandardMaterial): void {
+    for (const region of overworldRegions) {
+      if (region.theme === "citadel") {
+        continue;
+      }
+
+      const group = new THREE.Group();
+      const center = new THREE.Vector3((region.minX + region.maxX) / 2, 0, (region.minZ + region.maxZ) / 2);
+      const rng = new SeededRng(hashStringSeed(`${region.id}-grass-field`));
+      const targetCount =
+        region.theme === "thicket" ? 140 : region.theme === "rise" ? 80 : region.theme === "causeway" ? 64 : 92;
+      const placements: THREE.Matrix4[] = [];
+      const position = new THREE.Vector3();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3();
+      const matrix = new THREE.Matrix4();
+
+      let attempts = 0;
+      while (placements.length < targetCount && attempts < targetCount * 14) {
+        attempts += 1;
+        const x = randRange(rng, region.minX + 2, region.maxX - 2);
+        const z = randRange(rng, region.minZ + 2, region.maxZ - 2);
+        if (!this.isGrassPlacementValid(region.theme, x, z)) {
+          continue;
+        }
+
+        const groundY = this.getGroundHeight(x, z);
+        position.set(x, groundY + 0.01, z);
+        quaternion.setFromEuler(new THREE.Euler(0, randRange(rng, 0, Math.PI * 2), 0));
+        const heightScale = randRange(rng, 0.82, 1.34);
+        const widthScale = heightScale * randRange(rng, 0.88, 1.08);
+        scale.set(widthScale, heightScale, widthScale);
+        matrix.compose(position, quaternion, scale);
+        placements.push(matrix.clone());
+      }
+
+      if (placements.length === 0) {
+        continue;
+      }
+
+      for (const sourceMesh of sourceMeshes) {
+        const geometry = sourceMesh.geometry.clone();
+        geometry.applyMatrix4(sourceMesh.matrixWorld);
+        const instancedMesh = new THREE.InstancedMesh(geometry, material, placements.length);
+        instancedMesh.castShadow = false;
+        instancedMesh.receiveShadow = false;
+        for (let index = 0; index < placements.length; index += 1) {
+          const placement = placements[index];
+          if (!placement) {
+            continue;
+          }
+          instancedMesh.setMatrixAt(index, placement);
+        }
+        instancedMesh.instanceMatrix.needsUpdate = true;
+        group.add(instancedMesh);
+      }
+
+      this.worldRoot.add(group);
+      this.propSectors.push({ center, group, alwaysVisible: region.theme === "rise" });
+    }
+  }
+
+  private isGrassPlacementValid(regionTheme: string, x: number, z: number): boolean {
+    if (x >= CITADEL_MIN_X - 3 && x <= CITADEL_MAX_X + 3 && z >= CITADEL_MIN_Z - 3 && z <= CITADEL_MAX_Z + 3) {
+      return false;
+    }
+
+    for (const segment of PATH_SEGMENTS) {
+      if (rectInfluence(x, z, segment.x, segment.z, segment.w + 5, segment.d + 5, 4.5, segment.rotation) > 0.18) {
+        return false;
+      }
+    }
+
+    const groundY = this.getGroundHeight(x, z);
+    const slope =
+      Math.abs(groundY - this.getGroundHeight(x + 0.7, z)) +
+      Math.abs(groundY - this.getGroundHeight(x - 0.7, z)) +
+      Math.abs(groundY - this.getGroundHeight(x, z + 0.7)) +
+      Math.abs(groundY - this.getGroundHeight(x, z - 0.7));
+
+    if (slope > 1.2) {
+      return false;
+    }
+
+    if (regionTheme === "causeway" && groundY > 2.8) {
+      return false;
+    }
+
+    return true;
+  }
+
+  private updateGrass(state: RoomStateView, elapsed: number): void {
+    if (!this.grassShaderUniforms) {
+      return;
+    }
+
+    this.grassShaderUniforms.uTime.value = elapsed;
+    const localPlayer = state.players.find((player) => player.id === this.localPlayerId) ?? state.players[0];
+    if (!localPlayer) {
+      this.grassInteractor.set(9999, 0, 9999);
+      return;
+    }
+
+    const localRig = this.playerRigs.get(localPlayer.id);
+    const focusX = localRig?.displayX ?? localPlayer.x;
+    const focusZ = localRig?.displayZ ?? localPlayer.z;
+    this.grassInteractor.set(focusX, 0, focusZ);
   }
 
   private buildCitadel(): void {
@@ -1163,14 +1834,17 @@ export class WorldView {
 
   private syncPlayers(state: RoomStateView, deltaSeconds: number, elapsed: number): void {
     const seen = new Set<string>();
+    const wantsPackModel = this.playerModelTemplate !== null;
     for (const player of state.players) {
       seen.add(player.id);
       let rig = this.playerRigs.get(player.id);
-      if (!rig || rig.familyOrKind !== player.weaponFamily) {
+      if (!rig || rig.familyOrKind !== player.weaponFamily || rig.usesPackModel !== wantsPackModel) {
         if (rig) {
           this.actorRoot.remove(rig.root);
         }
-        rig = createWarriorRig(player.color, player.weaponFamily || WeaponFamily.Sword, hashStringSeed(player.id));
+        rig = this.playerModelTemplate
+          ? createPackWarriorRig(player.color, player.weaponFamily || WeaponFamily.Sword, hashStringSeed(player.id), this.playerModelTemplate)
+          : createWarriorRig(player.color, player.weaponFamily || WeaponFamily.Sword, hashStringSeed(player.id));
         rig.displayX = player.x;
         rig.displayZ = player.z;
         rig.lastX = player.x;
@@ -1194,11 +1868,15 @@ export class WorldView {
     for (const enemy of state.enemies) {
       seen.add(enemy.id);
       let rig = this.enemyRigs.get(enemy.id);
-      if (!rig || rig.familyOrKind !== enemy.visualKind) {
+      const enemyTemplate = this.enemyModelTemplates.get(enemy.visualKind);
+      const wantsPackModel = enemyTemplate !== undefined;
+      if (!rig || rig.familyOrKind !== enemy.visualKind || rig.usesPackModel !== wantsPackModel) {
         if (rig) {
           this.actorRoot.remove(rig.root);
         }
-        rig = createGoblinRig(enemy.visualKind || EnemyVisualKind.GoblinScout, enemy.scale, hashStringSeed(enemy.id));
+        rig = enemyTemplate
+          ? createPackEnemyRig(enemy.visualKind || EnemyVisualKind.GoblinScout, enemy.scale, hashStringSeed(enemy.id), enemyTemplate)
+          : createGoblinRig(enemy.visualKind || EnemyVisualKind.GoblinScout, enemy.scale, hashStringSeed(enemy.id));
         rig.displayX = enemy.x;
         rig.displayZ = enemy.z;
         rig.lastX = enemy.x;
@@ -1298,7 +1976,11 @@ export class WorldView {
     }
     rig.lastAnimationState = player.animationState;
     rig.lastAnimationTimer = player.animationTimer;
-    this.applyWarriorAnimation(rig, player, elapsed, ready);
+    if (rig.usesPackModel) {
+      this.updatePackWarriorAnimation(rig, player, deltaSeconds, animationRestarted);
+    } else {
+      this.applyWarriorAnimation(rig, player, elapsed, ready);
+    }
     if (rig.lastHp > 0 && player.hp < rig.lastHp - 0.25) {
       this.spawnHitSpark(new THREE.Vector3(rig.displayX, groundY + 1.2, rig.displayZ), "#f3deb6", 0.28, 0.9);
     }
@@ -1316,7 +1998,12 @@ export class WorldView {
     rig.hpBar.fill.scale.x = Math.max(0.02, enemy.hp / Math.max(1, enemy.maxHp));
     rig.hpBar.fill.position.x = -0.75 + rig.hpBar.fill.scale.x * 0.75;
     const moveAngle = Math.atan2(rig.displayX - rig.lastX, rig.displayZ - rig.lastZ);
-    const targetFacing = Math.hypot(rig.displayX - rig.lastX, rig.displayZ - rig.lastZ) > 0.01 ? moveAngle : rig.facing;
+    const targetFacing =
+      enemy.attackPhase !== "idle" && enemy.attackKind !== "none"
+        ? enemy.attackFacing
+        : Math.hypot(rig.displayX - rig.lastX, rig.displayZ - rig.lastZ) > 0.01
+          ? moveAngle
+          : rig.facing;
     rig.facing = lerpAngle(rig.facing, targetFacing, 0.22);
     rig.root.rotation.y = rig.facing;
     rig.lastX = rig.displayX;
@@ -1338,6 +2025,7 @@ export class WorldView {
     const glowMaterial = rig.weaponGlow.material as THREE.MeshBasicMaterial;
     glowMaterial.color.set(enemy.element === "fire" ? "#ff9648" : enemy.element === "lightning" ? "#8ad2ff" : enemy.element === "ice" ? "#c1f0ff" : "#bff091");
     glowMaterial.opacity = 0.18 + enemy.threat * 0.3;
+    const attackPhaseChanged = enemy.attackPhase !== rig.lastAttackPhase || enemy.attackKind !== rig.lastAttackKind;
     const animationRestarted = enemy.animationState !== rig.lastAnimationState || enemy.animationTimer > rig.lastAnimationTimer + 0.08;
     if (animationRestarted) {
       rig.animAge = 0;
@@ -1346,7 +2034,17 @@ export class WorldView {
     }
     rig.lastAnimationState = enemy.animationState;
     rig.lastAnimationTimer = enemy.animationTimer;
-    this.applyGoblinAnimation(rig, enemy, elapsed);
+    if (attackPhaseChanged && rig.lastAttackPhase === "windup" && enemy.attackPhase === "recover") {
+      this.spawnEnemyAttackImpact(enemy, rig, groundY);
+    }
+    this.updateEnemyTelegraph(rig, enemy, elapsed);
+    rig.lastAttackPhase = enemy.attackPhase;
+    rig.lastAttackKind = enemy.attackKind;
+    if (rig.usesPackModel) {
+      this.updatePackEnemyAnimation(rig, enemy, deltaSeconds, animationRestarted);
+    } else {
+      this.applyGoblinAnimation(rig, enemy, elapsed);
+    }
     if (rig.lastHp > 0 && enemy.hp < rig.lastHp - 0.25) {
       this.spawnHitSpark(
         new THREE.Vector3(rig.displayX, groundY + 1.05 * enemy.scale, rig.displayZ),
@@ -1356,6 +2054,205 @@ export class WorldView {
       );
     }
     rig.lastHp = enemy.hp;
+  }
+
+  private updateEnemyTelegraph(rig: ActorRig, enemy: RemoteEnemyView, elapsed: number): void {
+    const telegraph = rig.telegraph;
+    if (!telegraph) {
+      return;
+    }
+    if (enemy.attackKind === "none" || enemy.attackPhase === "idle" || enemy.hp <= 0) {
+      telegraph.root.visible = false;
+      return;
+    }
+
+    const geometryKey = `${enemy.attackKind}:${enemy.attackRange.toFixed(2)}:${enemy.attackWidth.toFixed(2)}`;
+    if (telegraph.geometryKey !== geometryKey) {
+      telegraph.mesh.geometry.dispose();
+      if (enemy.attackKind === "line") {
+        telegraph.mesh.geometry = new THREE.PlaneGeometry(Math.max(0.5, enemy.attackWidth * 2), Math.max(0.5, enemy.attackRange));
+        telegraph.mesh.position.set(0, 0, Math.max(0.25, enemy.attackRange * 0.5));
+      } else if (enemy.attackKind === "nova") {
+        telegraph.mesh.geometry = new THREE.CircleGeometry(Math.max(0.6, enemy.attackRange), 40);
+        telegraph.mesh.position.set(0, 0, 0);
+      } else {
+        telegraph.mesh.geometry = new THREE.CircleGeometry(
+          Math.max(0.6, enemy.attackRange),
+          48,
+          Math.PI / 2 - Math.max(0.35, enemy.attackWidth),
+          Math.max(0.7, enemy.attackWidth * 2),
+        );
+        telegraph.mesh.position.set(0, 0, 0);
+      }
+      telegraph.mesh.rotation.set(-Math.PI / 2, 0, 0);
+      telegraph.geometryKey = geometryKey;
+    }
+
+    telegraph.root.visible = true;
+    telegraph.root.rotation.y = normalizeAngle(enemy.attackFacing - rig.facing);
+    telegraph.material.color.set(enemyAttackColor(enemy.element));
+    const pulse = 0.78 + Math.sin(elapsed * 14 + rig.seed * 0.001) * 0.08;
+    telegraph.root.scale.setScalar(enemy.attackPhase === "recover" ? 1.04 + pulse * 0.08 : pulse);
+    telegraph.material.opacity = enemy.attackPhase === "windup" ? 0.18 + Math.min(0.22, enemy.attackTimer * 0.08) : 0.34;
+  }
+
+  private spawnEnemyAttackImpact(enemy: RemoteEnemyView, rig: ActorRig, groundY: number): void {
+    const origin = new THREE.Vector3(rig.displayX, groundY + 0.18, rig.displayZ);
+    const color = enemyAttackColor(enemy.element);
+    switch (enemy.attackKind) {
+      case "line":
+        this.spawnBeamEffect(origin, enemy.attackFacing, color, Math.max(1.2, enemy.attackRange), 0.28, Math.max(0.16, enemy.attackWidth * 0.48));
+        break;
+      case "nova":
+        this.spawnPulseEffect(new THREE.Vector3(origin.x, groundY + 0.08, origin.z), color, Math.max(1, enemy.attackRange), 0.36);
+        this.spawnBurstEffect(new THREE.Vector3(origin.x, groundY + 0.42, origin.z), color, 1.5, 0.3);
+        break;
+      default:
+        this.spawnSlashEffect(origin, enemy.attackFacing, color, Math.max(1.1, enemy.attackRange * 0.95), 0.24);
+        break;
+    }
+  }
+
+  private updatePackWarriorAnimation(rig: ActorRig, player: RemotePlayerView, deltaSeconds: number, animationRestarted: boolean): void {
+    const animationRig = rig.animationRig;
+    if (!animationRig) {
+      return;
+    }
+
+    rig.parts.body.position.set(0, 0, 0);
+    rig.parts.body.rotation.set(0, 0, 0);
+    rig.shadow.scale.setScalar(player.alive ? 0.94 : 0.82);
+
+    const animation = this.resolvePackPlayerAnimation(player);
+    this.playActorClip(rig, animation.name, animation.loop, animation.clampWhenFinished, animationRestarted, animation.timeScale);
+    animationRig.mixer.update(deltaSeconds);
+  }
+
+  private updatePackEnemyAnimation(rig: ActorRig, enemy: RemoteEnemyView, deltaSeconds: number, animationRestarted: boolean): void {
+    const animationRig = rig.animationRig;
+    if (!animationRig) {
+      return;
+    }
+
+    rig.parts.body.position.set(0, 0, 0);
+    rig.parts.body.rotation.set(0, 0, 0);
+    rig.shadow.scale.setScalar(enemy.hp > 0 ? enemy.scale * 0.92 : enemy.scale * 0.8);
+
+    const animation = this.resolvePackEnemyAnimation(enemy);
+    this.playActorClip(rig, animation.name, animation.loop, animation.clampWhenFinished, animationRestarted, animation.timeScale);
+    animationRig.mixer.update(deltaSeconds);
+  }
+
+  private resolvePackPlayerAnimation(player: RemotePlayerView): {
+    name: string;
+    loop: THREE.AnimationActionLoopStyles;
+    clampWhenFinished: boolean;
+    timeScale: number;
+  } {
+    if (!player.alive || player.animationState === "death") {
+      return { name: "Death", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+    }
+
+    switch (player.animationState) {
+      case "run":
+        return { name: "Run_Weapon", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1.1 };
+      case "dodge":
+        return { name: "Roll", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.2 };
+      case "attack_melee":
+      case "attack":
+        return { name: "Sword_Attack", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.15 };
+      case "special_melee":
+        return { name: "Sword_Attack2", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.05 };
+      case "attack_ranged":
+      case "throw":
+        return { name: "Punch", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.08 };
+      case "special_cast":
+        return { name: "Idle_Attacking", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+      case "pickup":
+        return { name: "PickUp", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+      case "hurt":
+      case "stagger":
+        return { name: "RecieveHit", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+      default:
+        return { name: "Idle_Weapon", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1 };
+    }
+  }
+
+  private resolvePackEnemyAnimation(enemy: RemoteEnemyView): {
+    name: string;
+    loop: THREE.AnimationActionLoopStyles;
+    clampWhenFinished: boolean;
+    timeScale: number;
+  } {
+    if (enemy.hp <= 0 || enemy.animationState === "death") {
+      return { name: "Death", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+    }
+
+    switch (enemy.animationState) {
+      case "patrol":
+        return { name: "Walk", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 0.92 };
+      case "alert_run":
+      case "run":
+        return { name: "Run", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1 };
+      case "attack":
+        return { name: "Punch", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.05 };
+      case "throw":
+      case "special_cast":
+        return { name: "Weapon", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+      case "stagger":
+      case "hurt":
+        return { name: "HitReact", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1 };
+      default:
+        return { name: "Idle", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1 };
+    }
+  }
+
+  private playActorClip(
+    rig: ActorRig,
+    clipName: string,
+    loop: THREE.AnimationActionLoopStyles,
+    clampWhenFinished: boolean,
+    restart: boolean,
+    timeScale = 1,
+  ): void {
+    const animationRig = rig.animationRig;
+    if (!animationRig) {
+      return;
+    }
+
+    const nextAction =
+      animationRig.actions.get(clipName) ??
+      animationRig.actions.get("Idle_Weapon") ??
+      animationRig.actions.get("Idle");
+    if (!nextAction) {
+      return;
+    }
+
+    nextAction.enabled = true;
+    nextAction.paused = false;
+    nextAction.setLoop(loop, loop === THREE.LoopOnce ? 1 : Infinity);
+    nextAction.clampWhenFinished = clampWhenFinished;
+    nextAction.setEffectiveTimeScale(timeScale);
+    nextAction.setEffectiveWeight(1);
+    const activeClipName = nextAction.getClip().name;
+
+    const currentAction = animationRig.activeClip ? animationRig.actions.get(animationRig.activeClip) : null;
+    if (currentAction === nextAction) {
+      if (restart) {
+        nextAction.reset().play();
+      }
+      animationRig.activeClip = activeClipName;
+      return;
+    }
+
+    if (currentAction) {
+      currentAction.fadeOut(0.14);
+    }
+
+    nextAction.reset();
+    nextAction.fadeIn(0.14);
+    nextAction.play();
+    animationRig.activeClip = activeClipName;
   }
 
   private applyWarriorAnimation(rig: ActorRig, player: RemotePlayerView, elapsed: number, specialReady: boolean): void {
@@ -1521,16 +2418,52 @@ export class WorldView {
         rig.parts.rightLeg.rotation.x = gait * 0.78;
         break;
       case "attack":
-        rig.parts.torso.rotation.y = -0.3;
-        rig.parts.rightArm.rotation.x = -1.8;
-        rig.parts.leftArm.rotation.x = 0.72;
+        if (enemy.attackPhase === "windup") {
+          const windup = clamp(rig.animAge / 0.6, 0, 1);
+          rig.parts.body.position.y = 0.78 * enemy.scale - windup * 0.04;
+          rig.parts.body.position.z = -0.08 * windup;
+          rig.parts.torso.rotation.x = 0.18;
+          rig.parts.torso.rotation.y = -0.42 - windup * 0.24;
+          rig.parts.head.rotation.x = 0.08;
+          rig.parts.rightArm.rotation.x = -0.92 - windup * 1.05;
+          rig.parts.rightArm.rotation.z = -0.22;
+          rig.parts.leftArm.rotation.x = 0.38 + windup * 0.28;
+          rig.parts.leftLeg.rotation.x = 0.14;
+          rig.parts.rightLeg.rotation.x = -0.14;
+        } else {
+          const release = Math.sin(clamp(rig.animAge / 0.28, 0, 1) * Math.PI * 0.8);
+          rig.parts.body.position.y = 0.82 * enemy.scale + release * 0.03;
+          rig.parts.body.position.z = 0.14 * release;
+          rig.parts.torso.rotation.y = -0.12 + release * 0.58;
+          rig.parts.torso.rotation.x = -0.08;
+          rig.parts.rightArm.rotation.x = -2.1 + release * 0.48;
+          rig.parts.rightArm.rotation.z = -0.54 - release * 0.12;
+          rig.parts.leftArm.rotation.x = 0.58 + release * 0.16;
+          rig.parts.leftLeg.rotation.x = -0.18 - release * 0.16;
+          rig.parts.rightLeg.rotation.x = 0.24 + release * 0.18;
+        }
         break;
       case "throw":
       case "special_cast":
-        rig.parts.torso.rotation.y = -0.2;
-        rig.parts.rightArm.rotation.x = -1.2;
-        rig.parts.leftArm.rotation.x = -0.35;
-        rig.parts.head.rotation.x = -0.08;
+        if (enemy.attackPhase === "windup") {
+          const gather = clamp(rig.animAge / 0.72, 0, 1);
+          rig.parts.body.position.y = 0.82 * enemy.scale - gather * 0.02;
+          rig.parts.body.position.z = -0.05 * gather;
+          rig.parts.torso.rotation.y = -0.24 - gather * 0.16;
+          rig.parts.torso.rotation.x = -0.08;
+          rig.parts.rightArm.rotation.x = -0.78 - gather * 1.02;
+          rig.parts.rightArm.rotation.z = -0.18;
+          rig.parts.leftArm.rotation.x = -0.24 - gather * 0.22;
+          rig.parts.head.rotation.x = -0.14;
+        } else {
+          const release = Math.sin(clamp(rig.animAge / 0.32, 0, 1) * Math.PI * 0.7);
+          rig.parts.body.position.z = 0.08 * release;
+          rig.parts.torso.rotation.y = -0.06 + release * 0.34;
+          rig.parts.rightArm.rotation.x = -1.82 + release * 0.4;
+          rig.parts.leftArm.rotation.x = -0.32;
+          rig.parts.head.rotation.x = -0.08;
+          rig.parts.weapon.position.y += release * 0.08;
+        }
         break;
       case "stagger":
       case "hurt":
@@ -1998,6 +2931,7 @@ export class WorldView {
     if (!state) {
       return null;
     }
+    const rect = this.viewportElement.getBoundingClientRect();
     let bestEnemyId: string | null = null;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const enemy of state.enemies) {
@@ -2009,8 +2943,8 @@ export class WorldView {
       if (projected.z < -1 || projected.z > 1) {
         continue;
       }
-      const enemyScreenX = (projected.x * 0.5 + 0.5) * window.innerWidth;
-      const enemyScreenY = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      const enemyScreenX = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
+      const enemyScreenY = rect.top + (-projected.y * 0.5 + 0.5) * rect.height;
       const distance = Math.hypot(screenX - enemyScreenX, screenY - enemyScreenY);
       const threshold = 42 + enemy.scale * 10;
       if (distance <= threshold && distance < bestDistance) {
@@ -2028,8 +2962,11 @@ export class WorldView {
   };
 
   private handleResize(): void {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const rect = this.viewportElement.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(width, height, false);
   }
 }

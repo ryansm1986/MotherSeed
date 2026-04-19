@@ -1,0 +1,12 @@
+Pack: RPG Character Pack
+ID: rpg-character-pack
+Provider: google-drive-folder
+License: CC0 1.0
+Preferred runtime format: glTF
+Raw source directory: assets/raw/rpg-character-pack
+Staged runtime files: 19
+
+home: https://quaternius.com/packs/rpgcharacters.html
+download: https://drive.google.com/drive/folders/1MIRQXLfTd21HMI5rwOb6Xy0rv0xv1m8b?usp=sharing
+
+Notes: Keep source archives and Blend files in raw only; the staging script publishes runtime formats and textures.

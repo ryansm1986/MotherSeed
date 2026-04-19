@@ -30,6 +30,10 @@ import {
 
 const rarityOrder = [Rarity.Common, Rarity.Magic, Rarity.Rare, Rarity.Epic] as const;
 
+function formatItemId(seed: number): string {
+  return `item-${seed >>> 0}`;
+}
+
 function rollRarity(rng: SeededRng): Rarity {
   const roll = rng.next();
   let cursor = 0;
@@ -196,7 +200,7 @@ export function generateWeapon(seed: number, family?: WeaponFamily): GeneratedIt
     baseDamage: Number((base.attackProfile.baseDamage * rarityModifier(rarity)).toFixed(2)),
   };
   const item: GeneratedItemInstance = {
-    id: `item-${seed}`,
+    id: formatItemId(seed),
     seed,
     slot: ItemSlotType.Weapon,
     rarity,
@@ -231,7 +235,7 @@ export function generateGear(seed: number, slot: Exclude<ItemSlotType, ItemSlotT
   const modifiers = pickModifiers(rng, undefined, Math.max(1, rollMinorModifierCount(rarity)));
   const effects = pickEffects(rng, base.allowedFamilies, rarity === Rarity.Common ? 1 : 2);
   const item: GeneratedItemInstance = {
-    id: `item-${seed}`,
+    id: formatItemId(seed),
     seed,
     slot,
     rarity,
@@ -344,6 +348,35 @@ export function ensureStarterInventory(profile: SaveProfile): SaveProfile {
     profile.lastSpawnPointId = "spawn-refuge";
   }
   return profile;
+}
+
+export function normalizeProfileItemIds(profile: SaveProfile): boolean {
+  let changed = false;
+  const remappedIds = new Map<string, string>();
+
+  for (const item of profile.inventory) {
+    const normalizedId = formatItemId(item.seed);
+    if (item.id === normalizedId) {
+      continue;
+    }
+    remappedIds.set(item.id, normalizedId);
+    item.id = normalizedId;
+    changed = true;
+  }
+
+  if (!changed) {
+    return false;
+  }
+
+  for (const slot of Object.values(ItemSlotType)) {
+    const equippedId = profile.equipped[slot];
+    const normalizedId = remappedIds.get(equippedId);
+    if (normalizedId) {
+      profile.equipped[slot] = normalizedId;
+    }
+  }
+
+  return true;
 }
 
 export function createStarterProfile(seedSource: string): SaveProfile {

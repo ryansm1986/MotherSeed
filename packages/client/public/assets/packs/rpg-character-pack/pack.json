@@ -1,0 +1,51 @@
+{
+  "id": "rpg-character-pack",
+  "name": "RPG Character Pack",
+  "category": "characters",
+  "provider": "google-drive-folder",
+  "license": "CC0 1.0",
+  "preferredRuntimeFormat": "glTF",
+  "rawDir": "assets/raw/rpg-character-pack",
+  "publicDir": "packages/client/public/assets/packs/rpg-character-pack",
+  "starterUse": [
+    "player variants",
+    "npc silhouettes",
+    "enemy stand-ins",
+    "animation retargeting source"
+  ],
+  "notes": "Keep source archives and Blend files in raw only; the staging script publishes runtime formats and textures.",
+  "sources": [
+    {
+      "kind": "home",
+      "url": "https://quaternius.com/packs/rpgcharacters.html"
+    },
+    {
+      "kind": "download",
+      "url": "https://drive.google.com/drive/folders/1MIRQXLfTd21HMI5rwOb6Xy0rv0xv1m8b?usp=sharing"
+    }
+  ],
+  "status": "staged",
+  "runtimeFileCount": 19,
+  "runtimeFiles": [
+    "License.txt",
+    "Preview.jpg",
+    "Textures/Cleric_Staff_Texture.png",
+    "Textures/Cleric_Texture.png",
+    "Textures/Monk_Texture.png",
+    "Textures/Ranger_Bow_Texture.png",
+    "Textures/Ranger_Texture.png",
+    "Textures/Rogue_Dagger_Texture.png",
+    "Textures/Rogue_Texture.png",
+    "Textures/Warrior_Sword_Texture.png",
+    "Textures/Warrior_Texture.png",
+    "Textures/Wizard_Staff_Texture.png",
+    "Textures/Wizard_Texture.png",
+    "glTF/Cleric.gltf",
+    "glTF/Monk.gltf",
+    "glTF/Ranger.gltf",
+    "glTF/Rogue.gltf",
+    "glTF/Warrior.gltf",
+    "glTF/Wizard.gltf"
+  ],
+  "stagedAt": "2026-04-19T03:02:47.868Z"
+}

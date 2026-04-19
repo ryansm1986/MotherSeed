@@ -1,11 +1,5 @@
 import { ArraySchema, MapSchema, Schema, type } from "@colyseus/schema";
 
-export class ReactionTagState extends Schema {
-  @type("string") public tag = "";
-  @type("string") public sourcePlayerId = "";
-  @type("number") public expiresAt = 0;
-}
-
 export class PlayerState extends Schema {
   @type("string") public id = "";
   @type("string") public profileId = "";
@@ -49,7 +43,13 @@ export class EnemyState extends Schema {
   @type("number") public threat = 0;
   @type("string") public animationState = "idle";
   @type("number") public animationTimer = 0;
-  @type([ReactionTagState]) public reactionTags = new ArraySchema<ReactionTagState>();
+  @type("string") public attackKind = "none";
+  @type("string") public attackPhase = "idle";
+  @type("number") public attackTimer = 0;
+  @type("number") public attackFacing = 0;
+  @type("number") public attackRange = 0;
+  @type("number") public attackWidth = 0;
+  @type(["string"]) public reactionTags = new ArraySchema<string>();
 }
 
 export class LootState extends Schema {
@@ -61,11 +61,6 @@ export class LootState extends Schema {
   @type("number") public pickupRadius = 2.2;
   @type("number") public x = 0;
   @type("number") public z = 0;
-}
-
-export class EventState extends Schema {
-  @type("string") public text = "";
-  @type("number") public expiresAt = 0;
 }
 
 export class RunState extends Schema {
@@ -82,5 +77,5 @@ export class RunState extends Schema {
   @type({ map: PlayerState }) public players = new MapSchema<PlayerState>();
   @type({ map: EnemyState }) public enemies = new MapSchema<EnemyState>();
   @type({ map: LootState }) public loot = new MapSchema<LootState>();
-  @type([EventState]) public events = new ArraySchema<EventState>();
+  @type(["string"]) public events = new ArraySchema<string>();
 }

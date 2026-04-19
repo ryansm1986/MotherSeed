@@ -9,6 +9,8 @@ import {
   createStarterProfile,
   ensureStarterInventory,
   ElementType,
+  EnemyAttackKind,
+  EnemyAttackPhase,
   EnemyArchetypeDefinition,
   EquipmentChangeRequest,
   DropItemRequest,
@@ -50,7 +52,7 @@ import {
   WeaponSpecialDefinition,
   enemyArchetypes,
 } from "@motherseed/shared";
-import { EnemyState, EventState, LootState, PlayerState, ReactionTagState, RunState } from "./schema.js";
+import { EnemyState, LootState, PlayerState, RunState } from "./schema.js";
 import { ProfileRepository } from "./profileRepository.js";
 
 type RuntimePlayer = {
@@ -67,6 +69,18 @@ type RuntimeEnemy = {
   archetype: EnemyArchetypeDefinition;
   attackTimer: number;
   abilityTimer: number;
+  attackPhase: EnemyAttackPhase;
+  attackPhaseTimer: number;
+  attackFacing: number;
+  attackKind: EnemyAttackKind;
+  attackRange: number;
+  attackWidth: number;
+  attackDamage: number;
+  attackName: string;
+  attackTargetId: string | undefined;
+  attackAnimation: AnimationState;
+  attackRecoverSeconds: number;
+  attackTravelDistance: number;
   reactionTriggers: ReactionTrigger[];
   statusType: StatusType | null;
   statusRemaining: number;
@@ -96,15 +110,128 @@ type RuntimePatrol = {
   currentWaypoint: number;
 };
 
+type EnemyAttackDefinition = {
+  kind: Exclude<EnemyAttackKind, "none">;
+  name: string;
+  animation: AnimationState;
+  windupSeconds: number;
+  recoverSeconds: number;
+  cooldownSeconds: number;
+  range: number;
+  width: number;
+  damageBonus: number;
+  travelDistance?: number;
+};
+
+type TimedEvent = {
+  text: string;
+  expiresAt: number;
+};
+
 const WORLD_MIN_X = Math.min(...overworldRegions.map((region) => region.minX)) - 4;
 const WORLD_MAX_X = Math.max(...overworldRegions.map((region) => region.maxX)) + 4;
 const WORLD_MIN_Z = Math.min(...overworldRegions.map((region) => region.minZ)) - 4;
 const WORLD_MAX_Z = Math.max(...overworldRegions.map((region) => region.maxZ)) + 4;
 const PICKUP_RADIUS = 2.25;
 const PLAYER_COLLIDER_RADIUS = 0.68;
+const DODGE_IFRAME_THRESHOLD = 0.34;
+
+const ENEMY_ATTACKS = {
+  scoutBolt: {
+    kind: "line",
+    name: "Goblin scout bolt",
+    animation: AnimationState.Throw,
+    windupSeconds: 0.58,
+    recoverSeconds: 0.3,
+    cooldownSeconds: 1.45,
+    range: 8.8,
+    width: 0.85,
+    damageBonus: 0,
+  },
+  raiderSlash: {
+    kind: "arc",
+    name: "Goblin raider slash",
+    animation: AnimationState.Attack,
+    windupSeconds: 0.42,
+    recoverSeconds: 0.28,
+    cooldownSeconds: 1.05,
+    range: 2.1,
+    width: 0.92,
+    damageBonus: 0,
+    travelDistance: 0.35,
+  },
+  shamanHex: {
+    kind: "line",
+    name: "Goblin shaman hex",
+    animation: AnimationState.SpecialCast,
+    windupSeconds: 0.68,
+    recoverSeconds: 0.38,
+    cooldownSeconds: 1.8,
+    range: 8.6,
+    width: 1.05,
+    damageBonus: 2,
+  },
+  bruteSlam: {
+    kind: "line",
+    name: "Goblin brute slam",
+    animation: AnimationState.Attack,
+    windupSeconds: 0.7,
+    recoverSeconds: 0.38,
+    cooldownSeconds: 1.6,
+    range: 3.4,
+    width: 1.3,
+    damageBonus: 6,
+    travelDistance: 1.15,
+  },
+  bruteCleave: {
+    kind: "arc",
+    name: "Goblin brute cleave",
+    animation: AnimationState.Attack,
+    windupSeconds: 0.54,
+    recoverSeconds: 0.32,
+    cooldownSeconds: 1.25,
+    range: 2.45,
+    width: 1.04,
+    damageBonus: 2,
+    travelDistance: 0.42,
+  },
+  warlordCleave: {
+    kind: "arc",
+    name: "Goblin Warlord cleaver",
+    animation: AnimationState.Attack,
+    windupSeconds: 0.58,
+    recoverSeconds: 0.36,
+    cooldownSeconds: 1.1,
+    range: 3,
+    width: 1.08,
+    damageBonus: 4,
+    travelDistance: 0.48,
+  },
+  warlordCry: {
+    kind: "nova",
+    name: "Goblin Warlord war cry",
+    animation: AnimationState.SpecialCast,
+    windupSeconds: 0.92,
+    recoverSeconds: 0.48,
+    cooldownSeconds: 4.8,
+    range: 6.2,
+    width: 0,
+    damageBonus: 8,
+  },
+} satisfies Record<string, EnemyAttackDefinition>;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function normalizeAngle(angle: number): number {
+  while (angle > Math.PI) {
+    angle -= Math.PI * 2;
+  }
+  while (angle < -Math.PI) {
+    angle += Math.PI * 2;
+  }
+  return angle;
 }
 
 export class RunRoom extends Room<RunState> {
@@ -116,6 +243,7 @@ export class RunRoom extends Room<RunState> {
   private readonly runtimePatrols = new Map<string, RuntimePatrol>();
   private readonly pendingLoot = new Map<string, GeneratedItemInstance>();
   private readonly bossPhaseThresholds = new Set<number>();
+  private readonly timedEvents: TimedEvent[] = [];
   private readonly sessionSeed = hashStringSeed(`overworld-${Date.now()}`);
   private profileRepository!: ProfileRepository;
 
@@ -185,10 +313,12 @@ export class RunRoom extends Room<RunState> {
     const profileId = options.profileId ?? `guest-${client.sessionId}`;
     const loadedProfile = (await this.profileRepository.loadOrCreate(profileId)) ?? createStarterProfile(profileId);
     const profile = ensureStarterInventory(loadedProfile);
+    const spawnPoint = this.findPreferredSpawnPoint(profile);
+    if (profile.lastSpawnPointId !== spawnPoint.id) {
+      profile.lastSpawnPointId = spawnPoint.id;
+    }
     await this.profileRepository.save(profile);
     const loadout = materializeLoadout(profile);
-    const spawnPoint =
-      overworldSpawnPoints.find((entry) => entry.id === profile.lastSpawnPointId) ?? overworldSpawnPoints[0]!;
     const state = new PlayerState();
     state.id = client.sessionId;
     state.profileId = profileId;
@@ -241,11 +371,13 @@ export class RunRoom extends Room<RunState> {
   private initializeOverworld(): void {
     this.state.enemies.clear();
     this.state.loot.clear();
+    this.state.events.splice(0, this.state.events.length);
     this.runtimeEnemies.clear();
     this.runtimeCamps.clear();
     this.runtimePatrols.clear();
     this.pendingLoot.clear();
     this.bossPhaseThresholds.clear();
+    this.timedEvents.length = 0;
     for (const camp of overworldCamps) {
       this.spawnCamp(camp);
     }
@@ -333,11 +465,29 @@ export class RunRoom extends Room<RunState> {
     enemy.visualKind = archetype.visualKind ?? "";
     enemy.animationState = patrolId ? AnimationState.Patrol : AnimationState.Idle;
     enemy.animationTimer = 0;
+    enemy.attackKind = "none";
+    enemy.attackPhase = "idle";
+    enemy.attackTimer = 0;
+    enemy.attackFacing = 0;
+    enemy.attackRange = 0;
+    enemy.attackWidth = 0;
     this.state.enemies.set(enemy.id, enemy);
     this.runtimeEnemies.set(enemy.id, {
       archetype,
       attackTimer: 0.4 + Math.random() * 0.4,
       abilityTimer: 1 + Math.random() * 1.5,
+      attackPhase: "idle",
+      attackPhaseTimer: 0,
+      attackFacing: 0,
+      attackKind: "none",
+      attackRange: 0,
+      attackWidth: 0,
+      attackDamage: 0,
+      attackName: "",
+      attackTargetId: undefined,
+      attackAnimation: AnimationState.Attack,
+      attackRecoverSeconds: 0,
+      attackTravelDistance: 0,
       reactionTriggers: [],
       statusType: null,
       statusRemaining: 0,
@@ -604,14 +754,7 @@ export class RunRoom extends Room<RunState> {
       createdAt: Date.now(),
     };
     runtimeEnemy.reactionTriggers = runtimeEnemy.reactionTriggers.filter((entry) => entry.tag !== tag).concat(trigger);
-    enemyState.reactionTags.splice(0, enemyState.reactionTags.length);
-    for (const entry of runtimeEnemy.reactionTriggers) {
-      const state = new ReactionTagState();
-      state.tag = entry.tag;
-      state.sourcePlayerId = entry.sourcePlayerId;
-      state.expiresAt = entry.createdAt + 3000;
-      enemyState.reactionTags.push(state);
-    }
+    this.syncReactionTags(enemyState, runtimeEnemy);
   }
 
   private updateEnemies(deltaSeconds: number): void {
@@ -622,18 +765,20 @@ export class RunRoom extends Room<RunState> {
       }
       runtime.attackTimer = Math.max(0, runtime.attackTimer - deltaSeconds);
       runtime.abilityTimer = Math.max(0, runtime.abilityTimer - deltaSeconds);
+      if (runtime.attackPhase !== "idle") {
+        runtime.attackPhaseTimer = Math.max(0, runtime.attackPhaseTimer - deltaSeconds);
+        enemy.attackTimer = runtime.attackPhaseTimer;
+      }
       runtime.reactionTriggers = runtime.reactionTriggers.filter((entry) => entry.createdAt + 3000 >= Date.now());
       enemy.animationTimer = Math.max(0, enemy.animationTimer - deltaSeconds);
       if (enemy.animationTimer <= 0 && enemy.animationState === AnimationState.Stagger) {
         enemy.animationState = runtime.patrolId ? AnimationState.Patrol : AnimationState.Idle;
       }
-      enemy.reactionTags.splice(0, enemy.reactionTags.length);
-      for (const entry of runtime.reactionTriggers) {
-        const state = new ReactionTagState();
-        state.tag = entry.tag;
-        state.sourcePlayerId = entry.sourcePlayerId;
-        state.expiresAt = entry.createdAt + 3000;
-        enemy.reactionTags.push(state);
+      this.syncReactionTags(enemy, runtime);
+      if (runtime.attackPhase !== "idle") {
+        this.updateEnemyAttackState(enemy, runtime);
+        this.resolveEnemyCollision(enemy);
+        continue;
       }
       const target = this.findTargetForEnemy(enemy, runtime);
       if (!target) {
@@ -674,6 +819,134 @@ export class RunRoom extends Room<RunState> {
           break;
       }
       this.resolveEnemyCollision(enemy);
+    }
+  }
+
+  private startEnemyAttack(
+    enemy: EnemyState,
+    runtime: RuntimeEnemy,
+    target: PlayerState,
+    attack: EnemyAttackDefinition,
+  ): void {
+    runtime.attackTimer = attack.cooldownSeconds;
+    runtime.attackPhase = "windup";
+    runtime.attackPhaseTimer = attack.windupSeconds;
+    runtime.attackFacing = Math.atan2(target.x - enemy.x, target.z - enemy.z);
+    runtime.attackKind = attack.kind;
+    runtime.attackRange = attack.range;
+    runtime.attackWidth = attack.width;
+    runtime.attackDamage = runtime.archetype.damage + attack.damageBonus;
+    runtime.attackName = attack.name;
+    runtime.attackTargetId = target.id;
+    runtime.attackAnimation = attack.animation;
+    runtime.attackRecoverSeconds = attack.recoverSeconds;
+    runtime.attackTravelDistance = attack.travelDistance ?? 0;
+    enemy.intent = attack.kind === "nova" ? "nova" : "attack";
+    enemy.threat = attack.kind === "nova" ? 1 : 0.96;
+    enemy.attackKind = attack.kind;
+    enemy.attackPhase = "windup";
+    enemy.attackTimer = attack.windupSeconds;
+    enemy.attackFacing = runtime.attackFacing;
+    enemy.attackRange = attack.range;
+    enemy.attackWidth = attack.width;
+    this.setEnemyAnimation(enemy, attack.animation, attack.windupSeconds);
+  }
+
+  private updateEnemyAttackState(enemy: EnemyState, runtime: RuntimeEnemy): void {
+    enemy.attackPhase = runtime.attackPhase;
+    enemy.attackTimer = runtime.attackPhaseTimer;
+    enemy.attackFacing = runtime.attackFacing;
+    enemy.attackKind = runtime.attackKind;
+    enemy.attackRange = runtime.attackRange;
+    enemy.attackWidth = runtime.attackWidth;
+    enemy.intent = runtime.attackKind === "nova" ? "nova" : "attack";
+    enemy.threat = runtime.attackKind === "nova" ? 1 : 0.96;
+
+    if (runtime.attackPhaseTimer > 0) {
+      return;
+    }
+
+    if (runtime.attackPhase === "windup") {
+      this.resolveEnemyAttack(enemy, runtime);
+      return;
+    }
+
+    this.clearEnemyAttack(enemy, runtime);
+  }
+
+  private resolveEnemyAttack(enemy: EnemyState, runtime: RuntimeEnemy): void {
+    if (runtime.attackTravelDistance > 0) {
+      enemy.x += Math.sin(runtime.attackFacing) * runtime.attackTravelDistance;
+      enemy.z += Math.cos(runtime.attackFacing) * runtime.attackTravelDistance;
+      this.resolveEnemyCollision(enemy);
+    }
+
+    for (const player of this.state.players.values()) {
+      if (!player.alive || !this.isPlayerInsideEnemyAttack(player, runtime, enemy)) {
+        continue;
+      }
+      this.damagePlayer(player.id, runtime.attackDamage, runtime.attackName);
+    }
+
+    runtime.attackPhase = "recover";
+    runtime.attackPhaseTimer = Math.max(0.12, runtime.attackRecoverSeconds);
+    enemy.attackPhase = "recover";
+    enemy.attackTimer = runtime.attackPhaseTimer;
+    this.setEnemyAnimation(enemy, runtime.attackAnimation, runtime.attackPhaseTimer);
+  }
+
+  private isPlayerInsideEnemyAttack(player: PlayerState, runtime: RuntimeEnemy, enemy: EnemyState): boolean {
+    const playerRuntime = this.runtimePlayers.get(player.id);
+    if (playerRuntime && playerRuntime.dodgeTimer >= DODGE_IFRAME_THRESHOLD) {
+      return false;
+    }
+
+    const dx = player.x - enemy.x;
+    const dz = player.z - enemy.z;
+    const distance = Math.hypot(dx, dz);
+    const forwardX = Math.sin(runtime.attackFacing);
+    const forwardZ = Math.cos(runtime.attackFacing);
+    const along = dx * forwardX + dz * forwardZ;
+    const across = dx * -forwardZ + dz * forwardX;
+
+    switch (runtime.attackKind) {
+      case "arc": {
+        if (distance > runtime.attackRange + PLAYER_COLLIDER_RADIUS) {
+          return false;
+        }
+        const angle = Math.atan2(dx, dz);
+        const delta = Math.abs(normalizeAngle(angle - runtime.attackFacing));
+        return delta <= runtime.attackWidth + 0.22;
+      }
+      case "line":
+        return along >= -PLAYER_COLLIDER_RADIUS && along <= runtime.attackRange + PLAYER_COLLIDER_RADIUS && Math.abs(across) <= runtime.attackWidth + PLAYER_COLLIDER_RADIUS;
+      case "nova":
+        return distance <= runtime.attackRange + PLAYER_COLLIDER_RADIUS;
+      default:
+        return false;
+    }
+  }
+
+  private clearEnemyAttack(enemy: EnemyState, runtime: RuntimeEnemy): void {
+    runtime.attackPhase = "idle";
+    runtime.attackPhaseTimer = 0;
+    runtime.attackFacing = 0;
+    runtime.attackKind = "none";
+    runtime.attackRange = 0;
+    runtime.attackWidth = 0;
+    runtime.attackDamage = 0;
+    runtime.attackName = "";
+    runtime.attackTargetId = undefined;
+    runtime.attackRecoverSeconds = 0;
+    runtime.attackTravelDistance = 0;
+    enemy.attackKind = "none";
+    enemy.attackPhase = "idle";
+    enemy.attackTimer = 0;
+    enemy.attackFacing = 0;
+    enemy.attackRange = 0;
+    enemy.attackWidth = 0;
+    if (enemy.animationTimer <= 0 && enemy.animationState !== AnimationState.Stagger) {
+      enemy.animationState = runtime.patrolId ? AnimationState.Patrol : AnimationState.Idle;
     }
   }
 
@@ -840,9 +1113,7 @@ export class RunRoom extends Room<RunState> {
     }
     enemy.animationState = enemy.intent === "throw" ? AnimationState.Throw : AnimationState.AlertRun;
     if (runtime.attackTimer <= 0 && distance <= 8.5) {
-      this.damagePlayer(target.id, runtime.archetype.damage, "Goblin scout jab");
-      runtime.attackTimer = 1.4;
-      this.setEnemyAnimation(enemy, AnimationState.Throw, 0.34);
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.scoutBolt);
     }
   }
 
@@ -864,9 +1135,7 @@ export class RunRoom extends Room<RunState> {
     } else if (runtime.attackTimer <= 0) {
       enemy.intent = "attack";
       enemy.threat = 0.92;
-      this.damagePlayer(target.id, runtime.archetype.damage, "Goblin raider slash");
-      runtime.attackTimer = 1.05;
-      this.setEnemyAnimation(enemy, AnimationState.Attack, 0.38);
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.raiderSlash);
     }
   }
 
@@ -894,9 +1163,7 @@ export class RunRoom extends Room<RunState> {
     } else if (runtime.attackTimer <= 0) {
       enemy.intent = "throw";
       enemy.threat = 1;
-      this.damagePlayer(target.id, runtime.archetype.damage + 2, "Goblin shaman hex");
-      runtime.attackTimer = 1.8;
-      this.setEnemyAnimation(enemy, AnimationState.Throw, 0.5);
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.shamanHex);
     }
   }
 
@@ -912,15 +1179,8 @@ export class RunRoom extends Room<RunState> {
     if (runtime.abilityTimer <= 0 && distance > 3 && distance < 9) {
       enemy.intent = "pounce";
       enemy.threat = 1;
-      enemy.x += nx * 7.4 * deltaSeconds;
-      enemy.z += nz * 7.4 * deltaSeconds;
-      enemy.animationState = AnimationState.AlertRun;
-      if (Math.hypot(target.x - enemy.x, target.z - enemy.z) <= 1.7) {
-        this.damagePlayer(target.id, runtime.archetype.damage + 6, "Goblin brute slam");
-        runtime.attackTimer = 1.6;
-        runtime.abilityTimer = 3.2;
-        this.setEnemyAnimation(enemy, AnimationState.Attack, 0.42);
-      }
+      runtime.abilityTimer = 3.2;
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.bruteSlam);
       return;
     }
     if (distance > runtime.archetype.range) {
@@ -932,10 +1192,8 @@ export class RunRoom extends Room<RunState> {
     } else if (runtime.attackTimer <= 0) {
       enemy.intent = "attack";
       enemy.threat = 0.96;
-      this.damagePlayer(target.id, runtime.archetype.damage + 2, "Goblin brute cleave");
-      runtime.attackTimer = 1.25;
       runtime.abilityTimer = Math.max(runtime.abilityTimer, 0.8);
-      this.setEnemyAnimation(enemy, AnimationState.Attack, 0.44);
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.bruteCleave);
     }
   }
 
@@ -956,27 +1214,18 @@ export class RunRoom extends Room<RunState> {
       enemy.z += nz * runtime.archetype.speed * 0.82 * deltaSeconds;
       enemy.animationState = AnimationState.AlertRun;
     }
-    if (runtime.attackTimer <= 0 && distance <= 3) {
-      enemy.intent = "attack";
-      enemy.threat = 0.97;
-      this.damagePlayer(target.id, runtime.archetype.damage + 4, "Goblin Warlord cleaver");
-      runtime.attackTimer = 1.1;
-      this.setEnemyAnimation(enemy, AnimationState.Attack, 0.46);
-    }
     if (runtime.abilityTimer <= 0) {
       enemy.intent = "nova";
       enemy.threat = 1;
       runtime.abilityTimer = this.state.bossPhase >= 3 ? 4.4 : 5.8;
-      this.setEnemyAnimation(enemy, AnimationState.SpecialCast, 0.7);
-      for (const player of this.state.players.values()) {
-        if (!player.alive) {
-          continue;
-        }
-        if (Math.hypot(player.x - enemy.x, player.z - enemy.z) <= 6.2) {
-          this.damagePlayer(player.id, runtime.archetype.damage + 8, "Goblin Warlord war cry");
-        }
-      }
-      this.pushEvent("Goblin Warlord slams the ground with a war cry.");
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.warlordCry);
+      this.pushEvent("Goblin Warlord draws in a crushing war cry.");
+      return;
+    }
+    if (runtime.attackTimer <= 0 && distance <= 3) {
+      enemy.intent = "attack";
+      enemy.threat = 0.97;
+      this.startEnemyAttack(enemy, runtime, target, ENEMY_ATTACKS.warlordCleave);
     }
   }
 
@@ -989,14 +1238,14 @@ export class RunRoom extends Room<RunState> {
       this.bossPhaseThresholds.add(2);
       this.state.bossPhase = 2;
       this.state.objective = "Phase 2: survive the goblin reinforcements.";
-      this.spawnBossAdds(["goblin-scout", "goblin-scout", "goblin-raider"]);
+      this.spawnBossAdds(["goblin-scout", "goblin-raider"]);
       this.pushEvent("Goblin Warlord enters Phase 2.");
     }
     if (hpRatio <= 0.35 && !this.bossPhaseThresholds.has(3)) {
       this.bossPhaseThresholds.add(3);
       this.state.bossPhase = 3;
       this.state.objective = "Phase 3: finish the Warlord.";
-      this.spawnBossAdds(["goblin-elite", "goblin-shaman"]);
+      this.spawnBossAdds(["goblin-elite"]);
       this.pushEvent("Goblin Warlord enters Phase 3.");
     }
   }
@@ -1092,6 +1341,9 @@ export class RunRoom extends Room<RunState> {
     }
     enemy.hp = Math.max(0, Number((enemy.hp - damage).toFixed(2)));
     this.pushEvent(logText);
+    if (runtimeEnemy.attackPhase !== "idle") {
+      this.clearEnemyAttack(enemy, runtimeEnemy);
+    }
     this.setEnemyAnimation(enemy, AnimationState.Stagger, 0.24);
     if (enemy.hp > 0) {
       return;
@@ -1353,6 +1605,14 @@ export class RunRoom extends Room<RunState> {
     void this.profileRepository.save(profile);
   }
 
+  private findPreferredSpawnPoint(profile: SaveProfile) {
+    const savedSpawn = overworldSpawnPoints.find((entry) => entry.id === profile.lastSpawnPointId);
+    if (savedSpawn?.safe) {
+      return savedSpawn;
+    }
+    return overworldSpawnPoints.find((entry) => entry.safe) ?? overworldSpawnPoints[0]!;
+  }
+
   private tryPickupNearbyLoot(playerId: string, playerState: PlayerState, runtime: RuntimePlayer): void {
     const loot = this.findNearestLoot(playerState.x, playerState.z, PICKUP_RADIUS);
     if (!loot) {
@@ -1473,6 +1733,13 @@ export class RunRoom extends Room<RunState> {
     state.animationTimer = duration;
   }
 
+  private syncReactionTags(enemyState: EnemyState, runtimeEnemy: RuntimeEnemy): void {
+    enemyState.reactionTags.splice(0, enemyState.reactionTags.length);
+    for (const entry of runtimeEnemy.reactionTriggers) {
+      enemyState.reactionTags.push(entry.tag);
+    }
+  }
+
   private findShieldPulse(profile: SaveProfile): number {
     return this.sumModifierMagnitude(profile, "shield_pulse", TriggerType.OnDodge);
   }
@@ -1484,20 +1751,29 @@ export class RunRoom extends Room<RunState> {
   }
 
   private pushEvent(text: string): void {
-    const event = new EventState();
-    event.text = text;
-    event.expiresAt = Date.now() + 6000;
-    this.state.events.push(event);
-    while (this.state.events.length > 8) {
-      this.state.events.shift();
-    }
+    this.timedEvents.push({
+      text,
+      expiresAt: Date.now() + 6000,
+    });
+    this.syncEvents();
   }
 
   private expireEvents(now: number): void {
-    for (let index = this.state.events.length - 1; index >= 0; index -= 1) {
-      if ((this.state.events[index]?.expiresAt ?? 0) < now) {
-        this.state.events.splice(index, 1);
+    for (let index = this.timedEvents.length - 1; index >= 0; index -= 1) {
+      if (this.timedEvents[index]!.expiresAt < now) {
+        this.timedEvents.splice(index, 1);
       }
+    }
+    this.syncEvents();
+  }
+
+  private syncEvents(): void {
+    while (this.timedEvents.length > 8) {
+      this.timedEvents.shift();
+    }
+    this.state.events.splice(0, this.state.events.length);
+    for (const event of this.timedEvents) {
+      this.state.events.push(event.text);
     }
   }
 

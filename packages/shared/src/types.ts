@@ -114,6 +114,9 @@ export enum EnemyVisualKind {
   GoblinBoss = "goblin_boss",
 }
 
+export type EnemyAttackKind = "none" | "arc" | "line" | "nova";
+export type EnemyAttackPhase = "idle" | "windup" | "recover";
+
 export type Stats = Record<StatType, number>;
 export type ItemTag =
   | "melee"

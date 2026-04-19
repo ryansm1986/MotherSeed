@@ -1,0 +1,12 @@
+Pack: Texture Fantasy Nature Pack
+ID: textured-fantasy-nature-pack
+Provider: google-drive-folder
+License: CC0 1.0
+Preferred runtime format: FBX
+Raw source directory: assets/raw/textured-fantasy-nature-pack
+Staged runtime files: 24
+
+home: https://quaternius.com/packs/texturedfantasynature.html
+download: https://drive.google.com/drive/folders/1WKJe-QxkPs_zb8CVhxPhYT57EsY5tGD3?usp=sharing
+
+Notes: Use this as the first-pass foliage library to replace placeholder vegetation and keep style cohesion with the RTS pack.

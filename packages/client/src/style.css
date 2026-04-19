@@ -1083,7 +1083,7 @@ button {
   }
 }
 
-@media (max-width: 700px), (max-height: 760px) {
+@media (max-width: 700px) {
   .title-panel {
     gap: 0.75rem;
     padding: 1rem;
@@ -1133,5 +1133,50 @@ button {
 
   .controls-panel {
     max-width: min(220px, calc(100vw - 2rem));
+  }
+}
+
+@media (max-height: 760px) {
+  .title-panel {
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .title-kicker {
+    font-size: 0.74rem;
+  }
+
+  .title-subtitle,
+  .title-status {
+    font-size: 0.9rem;
+  }
+
+  .combat-hud {
+    width: min(320px, calc(100vw - 2rem));
+    gap: 0.55rem;
+  }
+
+  .map-hud {
+    width: min(210px, calc(100vw - 2rem));
+    gap: 0.45rem;
+  }
+
+  .combat-meta,
+  .map-summary,
+  .event-feed {
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .meter-label-row {
+    font-size: 0.72rem;
+  }
+
+  .meter-value {
+    font-size: 0.68rem;
+  }
+
+  .minimap {
+    width: min(150px, 24vw);
   }
 }

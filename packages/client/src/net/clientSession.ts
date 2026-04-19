@@ -48,6 +48,14 @@ function listValues<T>(collection: RawCollection<T> | undefined): T[] {
   return mapValues(collection);
 }
 
+function mapReactionTags(collection: RawCollection<string> | undefined): RoomStateView["enemies"][number]["reactionTags"] {
+  return listValues(collection).map((tag) => ({ tag }));
+}
+
+function mapEvents(collection: RawCollection<string> | undefined): RoomStateView["events"] {
+  return listValues(collection).map((text) => ({ text }));
+}
+
 export class ClientSession {
   private readonly client: Client;
   private room: Room | null = null;
@@ -91,9 +99,12 @@ export class ClientSession {
       bossPhase: Number(state.bossPhase ?? 1),
       completed: Boolean(state.completed),
       players: mapValues(state.players as RawCollection<RoomStateView["players"][number]>),
-      enemies: mapValues(state.enemies as RawCollection<RoomStateView["enemies"][number]>),
+      enemies: mapValues(state.enemies as RawCollection<Record<string, unknown>>).map((enemy) => ({
+        ...(enemy as RoomStateView["enemies"][number]),
+        reactionTags: mapReactionTags(enemy.reactionTags as RawCollection<string>),
+      })),
       loot: mapValues(state.loot as RawCollection<RoomStateView["loot"][number]>),
-      events: listValues(state.events as RawCollection<RoomStateView["events"][number]>),
+      events: mapEvents(state.events as RawCollection<string>),
     };
   }
 

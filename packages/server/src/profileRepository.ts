@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { createStarterProfile, SaveProfile } from "@motherseed/shared";
+import { createStarterProfile, normalizeProfileItemIds, SaveProfile } from "@motherseed/shared";
 
 export class ProfileRepository {
   private readonly dataDir: string;
@@ -17,7 +17,11 @@ export class ProfileRepository {
     const filePath = this.resolvePath(profileId);
     try {
       const raw = await fs.readFile(filePath, "utf8");
-      return JSON.parse(raw) as SaveProfile;
+      const profile = JSON.parse(raw) as SaveProfile;
+      if (normalizeProfileItemIds(profile)) {
+        await this.save(profile);
+      }
+      return profile;
     } catch {
       const profile = createStarterProfile(profileId);
       profile.id = profileId;

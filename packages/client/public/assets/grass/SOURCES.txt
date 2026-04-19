@@ -1,0 +1,9 @@
+Grass007 ground material
+Source: https://ambientcg.com/a/Grass007
+License: CC0 1.0 Universal
+Downloaded variant: Grass007_1K-JPG.zip
+
+Grass Medium 02 foliage model
+Source: https://polyhaven.com/a/grass_medium_02
+License: CC0
+Downloaded variant: 1K glTF + alpha map
