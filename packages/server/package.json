@@ -1,0 +1,24 @@
+{
+  "name": "@motherseed/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.16.5",
+    "@colyseus/schema": "^3.0.33",
+    "@colyseus/ws-transport": "0.16.5",
+    "@motherseed/shared": "*",
+    "colyseus": "0.16.5",
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5"
+  }
+}

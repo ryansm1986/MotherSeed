@@ -1,0 +1,22 @@
+{
+  "name": "motherseed",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @motherseed/shared && npm run build -w @motherseed/server && npm run build -w @motherseed/client",
+    "dev:client": "npm run dev -w @motherseed/client",
+    "dev:server": "npm run dev -w @motherseed/server",
+    "restart:server": "powershell -ExecutionPolicy Bypass -File ./scripts/restart-server.ps1",
+    "typecheck": "npm run typecheck -w @motherseed/shared && npm run typecheck -w @motherseed/server && npm run typecheck -w @motherseed/client"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.6.0",
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.3"
+  }
+}

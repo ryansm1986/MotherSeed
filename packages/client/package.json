@@ -1,0 +1,20 @@
+{
+  "name": "@motherseed/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.19.3",
+    "@motherseed/shared": "*",
+    "colyseus.js": "^0.16.15",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.8"
+  }
+}
