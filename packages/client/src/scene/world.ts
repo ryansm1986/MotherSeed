@@ -11,6 +11,7 @@ type PropSector = {
   center: THREE.Vector3;
   group: THREE.Group;
   alwaysVisible?: boolean;
+  kind?: "decor" | "foliage";
 };
 
 type HpBarRig = {
@@ -28,6 +29,26 @@ type AttackTelegraphRig = {
 type PlayerModelTemplate = {
   scene: THREE.Object3D;
   clips: THREE.AnimationClip[];
+};
+
+type StaticModelTemplate = {
+  scene: THREE.Object3D;
+  size: THREE.Vector3;
+};
+
+type StaticPlacementOptions = {
+  alignToGround?: boolean;
+  rotationX?: number;
+  rotationY?: number;
+  rotationZ?: number;
+  scale?: number;
+  scaleX?: number;
+  scaleY?: number;
+  scaleZ?: number;
+  x?: number;
+  y?: number;
+  yOffset?: number;
+  z?: number;
 };
 
 type ActorAnimationRig = {
@@ -59,6 +80,7 @@ type ActorRig = {
   seed: number;
   displayX: number;
   displayZ: number;
+  displayY: number;
   lastX: number;
   lastZ: number;
   facing: number;
@@ -106,6 +128,43 @@ const ENEMY_MODEL_PATHS: Record<string, string> = {
   [EnemyVisualKind.GoblinElite]: "/assets/packs/ultimate-monsters/Big/glTF/Orc_Skull.gltf",
   [EnemyVisualKind.GoblinBoss]: "/assets/packs/ultimate-monsters/Big/glTF/Yeti.gltf",
 };
+
+const STATIC_ENVIRONMENT_MODEL_PATHS: Record<string, string> = {
+  castleDrawbridge: "/assets/packs/kenney-castle-kit/Models/GLB format/bridge-draw.glb",
+  castleFlagBannerLong: "/assets/packs/kenney-castle-kit/Models/GLB format/flag-banner-long.glb",
+  castleFlagPennant: "/assets/packs/kenney-castle-kit/Models/GLB format/flag-pennant.glb",
+  castleFlagWide: "/assets/packs/kenney-castle-kit/Models/GLB format/flag-wide.glb",
+  castleRocksLarge: "/assets/packs/kenney-castle-kit/Models/GLB format/rocks-large.glb",
+  castleRocksSmall: "/assets/packs/kenney-castle-kit/Models/GLB format/rocks-small.glb",
+  castleSiegeRam: "/assets/packs/kenney-castle-kit/Models/GLB format/siege-ram.glb",
+  castleSiegeTower: "/assets/packs/kenney-castle-kit/Models/GLB format/siege-tower.glb",
+  castleStairs: "/assets/packs/kenney-castle-kit/Models/GLB format/stairs-stone-square.glb",
+  castleTowerBase: "/assets/packs/kenney-castle-kit/Models/GLB format/tower-square-base.glb",
+  castleTowerMid: "/assets/packs/kenney-castle-kit/Models/GLB format/tower-square-mid.glb",
+  castleTowerTop: "/assets/packs/kenney-castle-kit/Models/GLB format/tower-square-top-roof-high.glb",
+  castleTreeLarge: "/assets/packs/kenney-castle-kit/Models/GLB format/tree-large.glb",
+  castleTreeLog: "/assets/packs/kenney-castle-kit/Models/GLB format/tree-log.glb",
+  castleTreeSmall: "/assets/packs/kenney-castle-kit/Models/GLB format/tree-small.glb",
+  castleTreeTrunk: "/assets/packs/kenney-castle-kit/Models/GLB format/tree-trunk.glb",
+  castleWall: "/assets/packs/kenney-castle-kit/Models/GLB format/wall.glb",
+  castleWallGate: "/assets/packs/kenney-castle-kit/Models/GLB format/wall-narrow-gate.glb",
+  castleWallHalf: "/assets/packs/kenney-castle-kit/Models/GLB format/wall-half.glb",
+  castleWallModular: "/assets/packs/kenney-castle-kit/Models/GLB format/wall-half-modular.glb",
+  castleWallPillar: "/assets/packs/kenney-castle-kit/Models/GLB format/wall-pillar.glb",
+  rtsArchery: "/assets/packs/ultimate-fantasy-rts/glTF/Archery_FirstAge_Level3.gltf",
+  rtsBarracks: "/assets/packs/ultimate-fantasy-rts/glTF/Barracks_FirstAge_Level3.gltf",
+  rtsBarrel: "/assets/packs/ultimate-fantasy-rts/glTF/Barrel.gltf",
+  rtsCrate: "/assets/packs/ultimate-fantasy-rts/glTF/Crate.gltf",
+  rtsCrateStack1: "/assets/packs/ultimate-fantasy-rts/glTF/Crate_Stack1.gltf",
+  rtsCrateStack2: "/assets/packs/ultimate-fantasy-rts/glTF/Crate_Stack2.gltf",
+  rtsHouse: "/assets/packs/ultimate-fantasy-rts/glTF/Houses_SecondAge_3_Level2.gltf",
+};
+
+const CASTLE_WALL_SCALE = 4.2;
+const CASTLE_TOWER_SCALE = 5.2;
+const CASTLE_PROP_SCALE = 3.4;
+const RTS_BUILDING_SCALE = 5.0;
+const RTS_PROP_SCALE = 4.5;
 
 const WORLD_MIN_X = Math.min(...overworldRegions.map((region) => region.minX)) - 7;
 const WORLD_MAX_X = Math.max(...overworldRegions.map((region) => region.maxX)) + 7;
@@ -548,6 +607,7 @@ function createWarriorRig(color: string, family: string, seed: number): ActorRig
     seed,
     displayX: 0,
     displayZ: 0,
+    displayY: 0,
     lastX: 0,
     lastZ: 0,
     facing: 0,
@@ -633,6 +693,7 @@ function createPackWarriorRig(color: string, family: string, seed: number, templ
     seed,
     displayX: 0,
     displayZ: 0,
+    displayY: 0,
     lastX: 0,
     lastZ: 0,
     facing: 0,
@@ -733,6 +794,7 @@ function createPackEnemyRig(kind: string, scale: number, seed: number, template:
     seed,
     displayX: 0,
     displayZ: 0,
+    displayY: 0,
     lastX: 0,
     lastZ: 0,
     facing: 0,
@@ -883,6 +945,7 @@ function createGoblinRig(kind: string, scale: number, seed: number): ActorRig {
     seed,
     displayX: 0,
     displayZ: 0,
+    displayY: 0,
     lastX: 0,
     lastZ: 0,
     facing: 0,
@@ -934,6 +997,10 @@ export class WorldView {
   private readonly physicsWorld: RAPIER.World;
   private readonly resizeObserver: ResizeObserver;
   private readonly worldRoot = new THREE.Group();
+  private readonly pathRoot = new THREE.Group();
+  private readonly boundaryRoot = new THREE.Group();
+  private readonly propRoot = new THREE.Group();
+  private readonly citadelRoot = new THREE.Group();
   private readonly actorRoot = new THREE.Group();
   private readonly lootRoot = new THREE.Group();
   private readonly effectRoot = new THREE.Group();
@@ -985,6 +1052,7 @@ export class WorldView {
   private terrainMesh: THREE.Mesh | null = null;
   private playerModelTemplate: PlayerModelTemplate | null = null;
   private readonly enemyModelTemplates = new Map<string, PlayerModelTemplate>();
+  private readonly staticModelTemplates = new Map<string, StaticModelTemplate>();
 
   public constructor(container: HTMLElement) {
     this.viewportElement = container;
@@ -1130,11 +1198,32 @@ export class WorldView {
     this.worldRoot.add(underlay);
     this.terrainMesh = this.createTerrainMesh();
     this.worldRoot.add(this.terrainMesh);
+    this.worldRoot.add(this.pathRoot, this.boundaryRoot, this.propRoot, this.citadelRoot);
+    this.rebuildStaticEnvironment();
+  }
 
+  private rebuildStaticEnvironment(): void {
+    this.clearGroup(this.pathRoot);
+    this.clearGroup(this.boundaryRoot);
+    this.clearGroup(this.propRoot);
+    this.clearGroup(this.citadelRoot);
+    this.clearPropSectors("decor");
     this.buildPaths();
     this.buildCitadel();
     this.buildBoundaries();
     this.buildProps();
+  }
+
+  private clearGroup(group: THREE.Group): void {
+    group.clear();
+  }
+
+  private clearPropSectors(kind: "decor" | "foliage"): void {
+    for (let index = this.propSectors.length - 1; index >= 0; index -= 1) {
+      if (this.propSectors[index]?.kind === kind) {
+        this.propSectors.splice(index, 1);
+      }
+    }
   }
 
   private buildPaths(): void {
@@ -1143,7 +1232,24 @@ export class WorldView {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(segment.w, 0.14, segment.d), pathMaterial);
       mesh.position.set(segment.x, this.getGroundHeight(segment.x, segment.z) + 0.08, segment.z);
       mesh.rotation.y = segment.rotation;
-      this.worldRoot.add(mesh);
+      this.pathRoot.add(mesh);
+    }
+
+    if (this.staticModelTemplates.size > 0) {
+      this.addStaticModel(this.pathRoot, "castleStairs", {
+        x: 55.5,
+        z: -30.5,
+        scale: 4.6,
+        rotationY: Math.PI / 2,
+        yOffset: 0.04,
+      });
+      this.addStaticModel(this.pathRoot, "castleStairs", {
+        x: 69.5,
+        z: -44.5,
+        scale: 4.8,
+        rotationY: Math.PI,
+        yOffset: 0.04,
+      });
     }
   }
 
@@ -1158,19 +1264,49 @@ export class WorldView {
     for (const placement of placements) {
       const cliff = new THREE.Mesh(new THREE.BoxGeometry(placement.w, placement.h, placement.d), cliffMaterial);
       cliff.position.set(placement.x, this.getGroundHeight(placement.x, placement.z) + placement.h / 2 - 3.2, placement.z);
-      this.worldRoot.add(cliff);
+      this.boundaryRoot.add(cliff);
     }
-    for (let index = 0; index < 24; index += 1) {
-      const rock = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(2.4 + (index % 4) * 0.45, 0),
-        createMaterial("#566055", "#1c201b", 0.03),
-      );
-      const angle = (Math.PI * 2 * index) / 24;
-      const x = Math.cos(angle) * (HALF_MAP + 8);
-      const z = Math.sin(angle) * (HALF_MAP + 8);
-      rock.position.set(x, this.getGroundHeight(x, z) + 1.2 + (index % 3), z);
-      rock.rotation.set(index * 0.2, index * 0.4, index * 0.1);
-      this.worldRoot.add(rock);
+
+    if (this.staticModelTemplates.size === 0) {
+      for (let index = 0; index < 24; index += 1) {
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(2.4 + (index % 4) * 0.45, 0),
+          createMaterial("#566055", "#1c201b", 0.03),
+        );
+        const angle = (Math.PI * 2 * index) / 24;
+        const x = Math.cos(angle) * (HALF_MAP + 8);
+        const z = Math.sin(angle) * (HALF_MAP + 8);
+        rock.position.set(x, this.getGroundHeight(x, z) + 1.2 + (index % 3), z);
+        rock.rotation.set(index * 0.2, index * 0.4, index * 0.1);
+        this.boundaryRoot.add(rock);
+      }
+      return;
+    }
+
+    const rng = new SeededRng(hashStringSeed("boundary-assets"));
+    for (let index = 0; index < 34; index += 1) {
+      const angle = (Math.PI * 2 * index) / 34;
+      const radius = HALF_MAP + randRange(rng, 7, 14);
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const primaryKey = index % 3 === 0 ? "castleTreeLarge" : index % 2 === 0 ? "castleRocksLarge" : "castleTreeSmall";
+      const primaryScale = primaryKey.includes("Tree") ? randRange(rng, 3.7, 5.4) : randRange(rng, 2.7, 4.5);
+      this.addStaticModel(this.boundaryRoot, primaryKey, {
+        x,
+        z,
+        scale: primaryScale,
+        rotationY: randRange(rng, 0, Math.PI * 2),
+        yOffset: primaryKey.includes("Tree") ? 0.02 : 0,
+      });
+
+      if (rng.chance(0.7)) {
+        this.addStaticModel(this.boundaryRoot, rng.chance(0.5) ? "castleRocksSmall" : "castleRocksLarge", {
+          x: x + randRange(rng, -3.6, 3.6),
+          z: z + randRange(rng, -3.6, 3.6),
+          scale: randRange(rng, 2.2, 3.5),
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
     }
   }
 
@@ -1179,6 +1315,7 @@ export class WorldView {
       const rng = new SeededRng(hashStringSeed(region.id));
       const group = new THREE.Group();
       const center = new THREE.Vector3((region.minX + region.maxX) / 2, 0, (region.minZ + region.maxZ) / 2);
+      this.addRegionLandmarks(group, region, rng);
       const propCount = region.theme === "citadel" ? 0 : region.theme === "rise" ? 18 : region.theme === "thicket" ? 26 : 16;
       for (let index = 0; index < propCount; index += 1) {
         let x = randRange(rng, region.minX + 4, region.maxX - 4);
@@ -1209,8 +1346,8 @@ export class WorldView {
           }
         });
       }
-      this.worldRoot.add(group);
-      this.propSectors.push({ center, group, alwaysVisible: region.theme === "rise" || region.theme === "citadel" });
+      this.propRoot.add(group);
+      this.propSectors.push({ center, group, alwaysVisible: region.theme === "rise" || region.theme === "citadel", kind: "decor" });
     }
   }
 
@@ -1234,10 +1371,22 @@ export class WorldView {
   }
 
   private async loadEnvironmentAssets(): Promise<void> {
-    try {
-      await Promise.all([this.loadTerrainTextures(), this.loadGrassField(), this.loadPlayerModel(), this.loadEnemyModels()]);
-    } catch (error) {
-      console.error("Failed to load world environment assets.", error);
+    const results = await Promise.allSettled([
+      this.loadTerrainTextures(),
+      this.loadGrassField(),
+      this.loadPlayerModel(),
+      this.loadEnemyModels(),
+      this.loadStaticEnvironmentModels(),
+    ]);
+
+    for (const result of results) {
+      if (result.status === "rejected") {
+        console.error("Failed to load world environment asset.", result.reason);
+      }
+    }
+
+    if (!this.disposed) {
+      this.rebuildStaticEnvironment();
     }
   }
 
@@ -1370,6 +1519,35 @@ export class WorldView {
     }
   }
 
+  private async loadStaticEnvironmentModels(): Promise<void> {
+    const loader = new GLTFLoader();
+    const results = await Promise.allSettled(
+      Object.entries(STATIC_ENVIRONMENT_MODEL_PATHS).map(async ([key, url]) => {
+        const gltf = await loader.loadAsync(encodeURI(url));
+        if (this.disposed) {
+          return null;
+        }
+        return [key, this.normalizeStaticEnvironmentModel(gltf.scene)] as const;
+      }),
+    );
+
+    if (this.disposed) {
+      return;
+    }
+
+    for (const result of results) {
+      if (result.status === "rejected") {
+        console.error("Failed to load static environment model.", result.reason);
+        continue;
+      }
+      const entry = result.value;
+      if (!entry) {
+        continue;
+      }
+      this.staticModelTemplates.set(entry[0], entry[1]);
+    }
+  }
+
   private normalizeCharacterModel(source: THREE.Object3D, targetHeight: number): THREE.Object3D {
     source.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(source);
@@ -1386,6 +1564,65 @@ export class WorldView {
     });
     source.updateMatrixWorld(true);
     return source;
+  }
+
+  private normalizeStaticEnvironmentModel(source: THREE.Object3D): StaticModelTemplate {
+    source.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(source);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    source.position.set(-center.x, -bounds.min.y, -center.z);
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.frustumCulled = false;
+      }
+    });
+    source.updateMatrixWorld(true);
+    return { scene: source, size };
+  }
+
+  private cloneStaticModel(key: string): THREE.Object3D | null {
+    const template = this.staticModelTemplates.get(key);
+    return template ? template.scene.clone(true) : null;
+  }
+
+  private getStaticModelSize(key: string): THREE.Vector3 | null {
+    return this.staticModelTemplates.get(key)?.size ?? null;
+  }
+
+  private applyStaticPlacement(object: THREE.Object3D, options: StaticPlacementOptions): void {
+    const scaleX = options.scaleX ?? options.scale ?? 1;
+    const scaleY = options.scaleY ?? options.scale ?? 1;
+    const scaleZ = options.scaleZ ?? options.scale ?? 1;
+    object.scale.set(scaleX, scaleY, scaleZ);
+    object.position.set(options.x ?? 0, options.y ?? 0, options.z ?? 0);
+    object.rotation.set(options.rotationX ?? 0, options.rotationY ?? 0, options.rotationZ ?? 0);
+  }
+
+  private addStaticModel(target: THREE.Object3D, key: string, options: StaticPlacementOptions): THREE.Object3D | null {
+    const model = this.cloneStaticModel(key);
+    if (!model) {
+      return null;
+    }
+    const x = options.x ?? 0;
+    const z = options.z ?? 0;
+    const y =
+      options.alignToGround === false
+        ? options.y ?? 0
+        : this.getGroundHeight(x, z) + (options.yOffset ?? 0);
+    this.applyStaticPlacement(model, { ...options, x, y, z });
+    target.add(model);
+    return model;
+  }
+
+  private addStaticModelLocal(target: THREE.Object3D, key: string, options: StaticPlacementOptions = {}): THREE.Object3D | null {
+    const model = this.cloneStaticModel(key);
+    if (!model) {
+      return null;
+    }
+    this.applyStaticPlacement(model, options);
+    target.add(model);
+    return model;
   }
 
   private createGrassMaterial(sourceMaterial: THREE.MeshStandardMaterial, alphaMap: THREE.Texture): THREE.MeshStandardMaterial {
@@ -1531,7 +1768,7 @@ if (interactorDistance > 0.0001) {
       }
 
       this.worldRoot.add(group);
-      this.propSectors.push({ center, group, alwaysVisible: region.theme === "rise" });
+      this.propSectors.push({ center, group, alwaysVisible: region.theme === "rise", kind: "foliage" });
     }
   }
 
@@ -1583,6 +1820,133 @@ if (interactorDistance > 0.0001) {
   }
 
   private buildCitadel(): void {
+    if (this.staticModelTemplates.has("castleWall") && this.staticModelTemplates.has("castleTowerBase")) {
+      const floorMaterial = createMaterial("#878074", "#27231d", 0.02);
+      const trimMaterial = createMaterial("#948d81", "#312c25", 0.03);
+
+      const courtyardFloor = new THREE.Mesh(new THREE.BoxGeometry(CITADEL_WIDTH - 3.5, 0.34, CITADEL_DEPTH - 4.5), floorMaterial);
+      courtyardFloor.position.set(CITADEL_CENTER_X, this.getGroundHeight(CITADEL_CENTER_X, CITADEL_CENTER_Z) + 0.12, CITADEL_CENTER_Z);
+      this.citadelRoot.add(courtyardFloor);
+
+      const keepFloor = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.4, 19.2), trimMaterial);
+      keepFloor.position.set(73, this.getGroundHeight(73, -67) + 0.18, -67);
+      this.citadelRoot.add(keepFloor);
+
+      const throneDais = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.72, 4.6), trimMaterial);
+      throneDais.position.set(73, this.getGroundHeight(73, -73.5) + 0.36, -73.5);
+      this.citadelRoot.add(throneDais);
+
+      this.addCastleWallRun(this.citadelRoot, 56, -82, 90, -82, "castleWall", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 56, -82, 56, -44, "castleWall", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 90, -82, 90, -44, "castleWall", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 56, -44, 60.2, -44, "castleWallHalf", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 81.8, -44, 90, -44, "castleWallHalf", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 65, -76, 65, -57.4, "castleWall", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 81, -76, 81, -57.4, "castleWall", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 66, -57, 71.6, -57, "castleWallHalf", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 74.4, -57, 80, -57, "castleWallHalf", CASTLE_WALL_SCALE);
+      this.addCastleWallRun(this.citadelRoot, 66, -76, 80, -76, "castleWall", CASTLE_WALL_SCALE);
+
+      this.addCastleTowerStack(this.citadelRoot, 56.6, -44.6, 1, CASTLE_TOWER_SCALE);
+      this.addCastleTowerStack(this.citadelRoot, 89.4, -44.6, 1, CASTLE_TOWER_SCALE);
+      this.addCastleTowerStack(this.citadelRoot, 56.6, -81.4, 1, CASTLE_TOWER_SCALE);
+      this.addCastleTowerStack(this.citadelRoot, 89.4, -81.4, 1, CASTLE_TOWER_SCALE);
+      this.addCastleTowerStack(this.citadelRoot, 64.6, -49.5, 1, 4.8);
+      this.addCastleTowerStack(this.citadelRoot, 75.4, -49.5, 1, 4.8);
+
+      this.addStaticModel(this.citadelRoot, "castleWallGate", {
+        x: 70,
+        z: -44,
+        scale: 4.6,
+        rotationY: -Math.PI / 2,
+        yOffset: 0.05,
+      });
+      this.addStaticModel(this.citadelRoot, "castleDrawbridge", {
+        x: 70,
+        z: -40.2,
+        scale: 4.8,
+        rotationY: Math.PI,
+        yOffset: 0.04,
+      });
+
+      this.addStaticModel(this.citadelRoot, "rtsBarracks", {
+        x: 60.4,
+        z: -60,
+        scale: RTS_BUILDING_SCALE,
+        rotationY: Math.PI / 2,
+        yOffset: 0.02,
+      });
+      this.addStaticModel(this.citadelRoot, "rtsArchery", {
+        x: 85.6,
+        z: -60,
+        scale: RTS_BUILDING_SCALE,
+        rotationY: -Math.PI / 2,
+        yOffset: 0.02,
+      });
+      this.addStaticModel(this.citadelRoot, "rtsHouse", {
+        x: 70.2,
+        z: -68,
+        scale: 5.1,
+        rotationY: Math.PI / 2,
+        yOffset: 0.02,
+      });
+      this.addStaticModel(this.citadelRoot, "rtsHouse", {
+        x: 75.8,
+        z: -68,
+        scale: 5.1,
+        rotationY: -Math.PI / 2,
+        yOffset: 0.02,
+      });
+
+      this.addStaticModel(this.citadelRoot, "castleStairs", {
+        x: 73,
+        z: -58.8,
+        scale: 4.6,
+        rotationY: Math.PI,
+        yOffset: 0.02,
+      });
+      this.addStaticModel(this.citadelRoot, "castleStairs", {
+        x: 73,
+        z: -71.1,
+        scale: 3.9,
+        rotationY: Math.PI,
+        yOffset: 0.03,
+      });
+
+      const bannerPositions = [
+        { key: "castleFlagBannerLong", x: 63.6, z: -46.2, scale: 4.2, rotationY: 0 },
+        { key: "castleFlagBannerLong", x: 76.6, z: -46.2, scale: 4.2, rotationY: 0 },
+        { key: "castleFlagWide", x: 69.2, z: -58.2, scale: 4.4, rotationY: Math.PI / 2 },
+        { key: "castleFlagWide", x: 76.8, z: -58.2, scale: 4.4, rotationY: -Math.PI / 2 },
+      ];
+      for (const banner of bannerPositions) {
+        this.addStaticModel(this.citadelRoot, banner.key, {
+          x: banner.x,
+          z: banner.z,
+          scale: banner.scale,
+          rotationY: banner.rotationY,
+          yOffset: 0.04,
+        });
+      }
+
+      const courtyardProps = [
+        { key: "rtsCrateStack2", x: 60.5, z: -52.5, scale: RTS_PROP_SCALE, rotationY: Math.PI * 0.1 },
+        { key: "rtsBarrel", x: 61.8, z: -53.8, scale: RTS_PROP_SCALE, rotationY: 0 },
+        { key: "rtsCrateStack1", x: 84.3, z: -53.1, scale: RTS_PROP_SCALE, rotationY: -Math.PI * 0.15 },
+        { key: "rtsBarrel", x: 83.4, z: -54.2, scale: RTS_PROP_SCALE, rotationY: 0 },
+      ];
+      for (const prop of courtyardProps) {
+        this.addStaticModel(this.citadelRoot, prop.key, {
+          x: prop.x,
+          z: prop.z,
+          scale: prop.scale,
+          rotationY: prop.rotationY,
+          yOffset: 0.02,
+        });
+      }
+      return;
+    }
+
     const group = new THREE.Group();
     const stone = createMaterial("#857d70", "#2d2822", 0.03);
     const trim = createMaterial("#a89f90", "#3d3730", 0.03);
@@ -1693,7 +2057,144 @@ if (interactorDistance > 0.0001) {
       group.add(bannerGroup);
     }
 
-    this.worldRoot.add(group);
+    this.citadelRoot.add(group);
+  }
+
+  private addCastleWallRun(
+    target: THREE.Object3D,
+    startX: number,
+    startZ: number,
+    endX: number,
+    endZ: number,
+    key: string,
+    scale: number,
+  ): void {
+    const templateSize = this.getStaticModelSize(key);
+    if (!templateSize) {
+      return;
+    }
+    const dx = endX - startX;
+    const dz = endZ - startZ;
+    const length = Math.hypot(dx, dz);
+    const span = Math.max(0.1, templateSize.x * scale * 0.94);
+    const count = Math.max(1, Math.round(length / span));
+    const rotationY = -Math.atan2(dz, dx);
+    for (let index = 0; index < count; index += 1) {
+      const t = count === 1 ? 0.5 : index / (count - 1);
+      this.addStaticModel(target, key, {
+        x: THREE.MathUtils.lerp(startX, endX, t),
+        z: THREE.MathUtils.lerp(startZ, endZ, t),
+        scale,
+        rotationY,
+        yOffset: 0.02,
+      });
+    }
+  }
+
+  private addCastleTowerStack(target: THREE.Object3D, x: number, z: number, midLevels: number, scale: number): void {
+    const baseSize = this.getStaticModelSize("castleTowerBase");
+    const midSize = this.getStaticModelSize("castleTowerMid");
+    const topSize = this.getStaticModelSize("castleTowerTop");
+    if (!baseSize || !midSize || !topSize) {
+      return;
+    }
+
+    const groundY = this.getGroundHeight(x, z);
+    this.addStaticModel(target, "castleTowerBase", { x, z, scale, yOffset: 0.02 });
+    let currentY = groundY + baseSize.y * scale + 0.02;
+
+    for (let index = 0; index < midLevels; index += 1) {
+      this.addStaticModel(target, "castleTowerMid", {
+        x,
+        z,
+        y: currentY,
+        scale,
+        alignToGround: false,
+      });
+      currentY += midSize.y * scale;
+    }
+
+    this.addStaticModel(target, "castleTowerTop", {
+      x,
+      z,
+      y: currentY,
+      scale,
+      alignToGround: false,
+    });
+  }
+
+  private addRegionLandmarks(group: THREE.Group, region: (typeof overworldRegions)[number], rng: SeededRng): void {
+    if (this.staticModelTemplates.size === 0 || region.theme === "citadel") {
+      return;
+    }
+
+    switch (region.theme) {
+      case "refuge":
+        this.addStaticModel(group, "rtsHouse", {
+          x: region.minX + 16,
+          z: region.maxZ - 16,
+          scale: 4.8,
+          rotationY: Math.PI * 0.35,
+          yOffset: 0.02,
+        });
+        this.addStaticModel(group, "castleTreeLarge", {
+          x: region.minX + 10,
+          z: region.maxZ - 10,
+          scale: 4.4,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+          yOffset: 0.02,
+        });
+        break;
+      case "causeway":
+        this.addStaticModel(group, "rtsArchery", {
+          x: region.maxX - 12,
+          z: region.minZ + 18,
+          scale: 4.9,
+          rotationY: -Math.PI / 2,
+          yOffset: 0.02,
+        });
+        this.addStaticModel(group, "rtsCrateStack2", {
+          x: region.maxX - 8,
+          z: region.minZ + 14,
+          scale: RTS_PROP_SCALE,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+          yOffset: 0.02,
+        });
+        break;
+      case "thicket":
+        this.addStaticModel(group, "castleSiegeRam", {
+          x: region.maxX - 10,
+          z: region.minZ + 12,
+          scale: 4.6,
+          rotationY: -Math.PI / 2,
+          yOffset: 0.02,
+        });
+        this.addStaticModel(group, "castleTreeLarge", {
+          x: region.minX + 10,
+          z: region.maxZ - 12,
+          scale: 5.2,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+          yOffset: 0.02,
+        });
+        break;
+      case "rise":
+        this.addStaticModel(group, "castleSiegeTower", {
+          x: region.minX + 14,
+          z: region.minZ + 34,
+          scale: 4.5,
+          rotationY: Math.PI / 2,
+          yOffset: 0.02,
+        });
+        this.addStaticModel(group, "castleRocksLarge", {
+          x: region.maxX - 14,
+          z: region.maxZ - 18,
+          scale: 4.1,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+        break;
+      default:
+        break;
+    }
   }
 
   private createProp(family: string, rng: SeededRng, x: number, z: number): THREE.Object3D {
@@ -1715,6 +2216,22 @@ if (interactorDistance > 0.0001) {
   }
 
   private createRockCluster(rng: SeededRng, x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleRocksLarge")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      const count = rng.int(2, 4);
+      for (let index = 0; index < count; index += 1) {
+        this.addStaticModelLocal(group, rng.chance(0.38) ? "castleRocksLarge" : "castleRocksSmall", {
+          x: randRange(rng, -1.8, 1.8),
+          y: 0,
+          z: randRange(rng, -1.5, 1.5),
+          scale: randRange(rng, CASTLE_PROP_SCALE - 1.1, CASTLE_PROP_SCALE + 0.7),
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
+      return group;
+    }
+
     const group = new THREE.Group();
     const material = createMaterial("#60695e", "#181c16", 0.02);
     const count = rng.int(2, 4);
@@ -1729,6 +2246,26 @@ if (interactorDistance > 0.0001) {
   }
 
   private createDeadTree(rng: SeededRng, x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleTreeTrunk")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      this.addStaticModelLocal(group, "castleTreeTrunk", {
+        scale: randRange(rng, CASTLE_PROP_SCALE - 0.2, CASTLE_PROP_SCALE + 1.1),
+        rotationY: randRange(rng, 0, Math.PI * 2),
+        rotationZ: randRange(rng, -0.16, 0.16),
+      });
+      if (rng.chance(0.7)) {
+        this.addStaticModelLocal(group, "castleTreeLog", {
+          x: randRange(rng, -1.1, 1.1),
+          y: 0,
+          z: randRange(rng, -1.1, 1.1),
+          scale: randRange(rng, CASTLE_PROP_SCALE - 0.9, CASTLE_PROP_SCALE + 0.4),
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
+      return group;
+    }
+
     const group = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, randRange(rng, 2.2, 3.8), 6), createMaterial("#4b3628", "#1d130d", 0.02));
     trunk.position.y = trunk.geometry.parameters.height / 2;
@@ -1742,6 +2279,21 @@ if (interactorDistance > 0.0001) {
   }
 
   private createTotem(rng: SeededRng, x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleWallPillar") && this.staticModelTemplates.has("castleFlagPennant")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      this.addStaticModelLocal(group, "castleWallPillar", {
+        scale: randRange(rng, CASTLE_PROP_SCALE - 1, CASTLE_PROP_SCALE - 0.1),
+        rotationY: randRange(rng, 0, Math.PI * 2),
+      });
+      this.addStaticModelLocal(group, "castleFlagPennant", {
+        y: randRange(rng, 3.1, 4.2),
+        scale: randRange(rng, CASTLE_PROP_SCALE - 0.6, CASTLE_PROP_SCALE),
+        rotationY: randRange(rng, 0, Math.PI * 2),
+      });
+      return group;
+    }
+
     const group = new THREE.Group();
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.4, 0.3), createMaterial("#5b442b", "#20140b", 0.02));
     post.position.y = 1.2;
@@ -1756,6 +2308,24 @@ if (interactorDistance > 0.0001) {
   }
 
   private createRuin(rng: SeededRng, x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleWallPillar")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      this.addStaticModelLocal(group, rng.chance(0.55) ? "castleWallPillar" : "castleWallModular", {
+        scale: randRange(rng, CASTLE_PROP_SCALE - 0.7, CASTLE_PROP_SCALE + 0.4),
+        rotationY: randRange(rng, 0, Math.PI * 2),
+      });
+      if (rng.chance(0.45)) {
+        this.addStaticModelLocal(group, "castleRocksSmall", {
+          x: randRange(rng, -1, 1),
+          z: randRange(rng, -1, 1),
+          scale: randRange(rng, CASTLE_PROP_SCALE - 1.6, CASTLE_PROP_SCALE - 0.8),
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
+      return group;
+    }
+
     const group = new THREE.Group();
     const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, randRange(rng, 2.2, 4.4), 0.8), createMaterial("#82847b", "#2b2f2a", 0.02));
     pillar.position.y = pillar.geometry.parameters.height / 2;
@@ -1770,7 +2340,36 @@ if (interactorDistance > 0.0001) {
     return group;
   }
 
-  private createCampfire(rng: SeededRng, x: number, z: number): THREE.Object3D {
+  private createCampfire(rng: SeededRng, x: number, z: number, grounded = true): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleTreeLog")) {
+      const group = new THREE.Group();
+      group.position.set(x, grounded ? this.getGroundHeight(x, z) : 0, z);
+      this.addStaticModelLocal(group, "castleTreeLog", {
+        scale: 2.1,
+        rotationY: 0.4,
+      });
+      this.addStaticModelLocal(group, "castleTreeLog", {
+        scale: 2.1,
+        rotationY: -0.4,
+      });
+      if (this.staticModelTemplates.has("rtsBarrel") && rng.chance(0.45)) {
+        this.addStaticModelLocal(group, "rtsBarrel", {
+          x: randRange(rng, -0.8, 0.8),
+          z: randRange(rng, -0.8, 0.8),
+          scale: RTS_PROP_SCALE,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.26, 0.52, 6),
+        new THREE.MeshBasicMaterial({ color: "#ffb45f", transparent: true, opacity: 0.72 }),
+      );
+      flame.position.y = 0.38;
+      group.add(flame);
+      group.rotation.y = randRange(rng, 0, Math.PI * 2);
+      return group;
+    }
+
     const group = new THREE.Group();
     const logA = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.18), createMaterial("#5a402d", "#1f150d", 0.02));
     logA.position.y = 0.08;
@@ -1783,12 +2382,29 @@ if (interactorDistance > 0.0001) {
     );
     flame.position.y = 0.36;
     group.add(logA, logB, flame);
-    group.position.set(x, this.getGroundHeight(x, z), z);
+    group.position.set(x, grounded ? this.getGroundHeight(x, z) : 0, z);
     group.rotation.y = randRange(rng, 0, Math.PI * 2);
     return group;
   }
 
   private createCrates(rng: SeededRng, x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("rtsCrate")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      const options = ["rtsCrate", "rtsCrateStack1", "rtsCrateStack2", "rtsBarrel"] as const;
+      const count = rng.int(1, 3);
+      for (let index = 0; index < count; index += 1) {
+        this.addStaticModelLocal(group, rng.pick(options), {
+          x: index * 0.7 - 0.7,
+          z: randRange(rng, -0.45, 0.45),
+          scale: RTS_PROP_SCALE,
+          rotationY: randRange(rng, 0, Math.PI * 2),
+        });
+      }
+      group.rotation.y = randRange(rng, 0, Math.PI * 2);
+      return group;
+    }
+
     const group = new THREE.Group();
     const crateMaterial = createMaterial("#7a6044", "#28190f", 0.02);
     const count = rng.int(1, 3);
@@ -1815,13 +2431,27 @@ if (interactorDistance > 0.0001) {
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.04;
-    const fire = this.createCampfire(new SeededRng(hashStringSeed(`camp-${x}-${z}`)), 0, 0);
+    const fire = this.createCampfire(new SeededRng(hashStringSeed(`camp-${x}-${z}`)), 0, 0, false);
     group.add(ring, fire);
     group.position.set(x, this.getGroundHeight(x, z), z);
     return group;
   }
 
   private createPatrolMarker(x: number, z: number): THREE.Object3D {
+    if (this.staticModelTemplates.has("castleFlagPennant")) {
+      const group = new THREE.Group();
+      group.position.set(x, this.getGroundHeight(x, z), z);
+      this.addStaticModelLocal(group, "castleWallPillar", {
+        scale: 2.1,
+      });
+      this.addStaticModelLocal(group, "castleFlagPennant", {
+        y: 2.3,
+        scale: 2.6,
+        rotationY: Math.PI / 2,
+      });
+      return group;
+    }
+
     const group = new THREE.Group();
     const stone = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 0.3), createMaterial("#667068", "#252924", 0.02));
     stone.position.y = 0.6;
@@ -1847,6 +2477,7 @@ if (interactorDistance > 0.0001) {
           : createWarriorRig(player.color, player.weaponFamily || WeaponFamily.Sword, hashStringSeed(player.id));
         rig.displayX = player.x;
         rig.displayZ = player.z;
+        rig.displayY = player.y;
         rig.lastX = player.x;
         rig.lastZ = player.z;
         this.actorRoot.add(rig.root);
@@ -1924,8 +2555,10 @@ if (interactorDistance > 0.0001) {
     const positionAlpha = 1 - Math.exp(-deltaSeconds * 14);
     rig.displayX += (player.x - rig.displayX) * positionAlpha;
     rig.displayZ += (player.z - rig.displayZ) * positionAlpha;
+    const jumpAlpha = 1 - Math.exp(-deltaSeconds * 22);
+    rig.displayY += ((player.y ?? 0) - rig.displayY) * jumpAlpha;
     const groundY = this.getGroundHeight(rig.displayX, rig.displayZ);
-    rig.root.position.set(rig.displayX, groundY, rig.displayZ);
+    rig.root.position.set(rig.displayX, groundY + rig.displayY, rig.displayZ);
     rig.hpBar.group.position.set(0, 2.35, 0);
     rig.hpBar.fill.scale.x = Math.max(0.02, player.hp / Math.max(1, player.maxHp));
     rig.hpBar.fill.position.x = -0.75 + rig.hpBar.fill.scale.x * 0.75;
@@ -2158,6 +2791,8 @@ if (interactorDistance > 0.0001) {
         return { name: "Run_Weapon", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1.1 };
       case "dodge":
         return { name: "Roll", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.2 };
+      case "jump":
+        return { name: "Idle_Weapon", loop: THREE.LoopRepeat, clampWhenFinished: false, timeScale: 1 };
       case "attack_melee":
       case "attack":
         return { name: "Sword_Attack", loop: THREE.LoopOnce, clampWhenFinished: true, timeScale: 1.15 };
@@ -2295,6 +2930,16 @@ if (interactorDistance > 0.0001) {
         rig.parts.rightArm.rotation.x = -1.2;
         rig.parts.leftLeg.rotation.x = 0.5;
         rig.parts.rightLeg.rotation.x = 0.4;
+        break;
+      case "jump":
+        rig.parts.body.position.y = 0.98;
+        rig.parts.torso.rotation.x = -0.12;
+        rig.parts.leftArm.rotation.x = -0.35;
+        rig.parts.rightArm.rotation.x = -0.35;
+        rig.parts.leftArm.rotation.z = 0.22;
+        rig.parts.rightArm.rotation.z = -0.22;
+        rig.parts.leftLeg.rotation.x = 0.45;
+        rig.parts.rightLeg.rotation.x = 0.15;
         break;
       case "attack_melee":
       case "attack":
@@ -2548,6 +3193,9 @@ if (interactorDistance > 0.0001) {
         break;
       case "dodge":
         this.spawnPulseEffect(new THREE.Vector3(player.x, groundY + 0.15, player.z), "#d6e4c2", 1.6, 0.2);
+        break;
+      case "jump":
+        this.spawnPulseEffect(new THREE.Vector3(player.x, groundY + 0.08, player.z), "#e8dcb4", 1.25, 0.18);
         break;
       default:
         break;

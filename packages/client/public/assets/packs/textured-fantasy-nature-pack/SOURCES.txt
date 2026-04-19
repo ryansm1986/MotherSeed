@@ -4,7 +4,7 @@ Provider: google-drive-folder
 License: CC0 1.0
 Preferred runtime format: FBX
 Raw source directory: assets/raw/textured-fantasy-nature-pack
-Staged runtime files: 24
+Staged runtime files: 0
 
 home: https://quaternius.com/packs/texturedfantasynature.html
 download: https://drive.google.com/drive/folders/1WKJe-QxkPs_zb8CVhxPhYT57EsY5tGD3?usp=sharing

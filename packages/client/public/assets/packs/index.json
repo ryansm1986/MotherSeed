@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-04-19T03:02:47.992Z",
+  "generatedAt": "2026-04-19T14:31:16.279Z",
   "packs": [
     {
       "id": "ultimate-fantasy-rts",
@@ -9,8 +9,8 @@
       "provider": "google-drive-folder",
       "license": "CC0 1.0",
       "publicDir": "packages/client/public/assets/packs/ultimate-fantasy-rts",
-      "status": "staged",
-      "runtimeFileCount": 102,
+      "status": "missing-source",
+      "runtimeFileCount": 0,
       "starterUse": [
         "buildings",
         "fortifications",
@@ -40,8 +40,8 @@
       "provider": "google-drive-folder",
       "license": "CC0 1.0",
       "publicDir": "packages/client/public/assets/packs/rpg-character-pack",
-      "status": "staged",
-      "runtimeFileCount": 19,
+      "status": "missing-source",
+      "runtimeFileCount": 0,
       "starterUse": [
         "player variants",
         "npc silhouettes",
@@ -66,8 +66,8 @@
       "provider": "google-drive-folder",
       "license": "CC0 1.0",
       "publicDir": "packages/client/public/assets/packs/textured-fantasy-nature-pack",
-      "status": "staged",
-      "runtimeFileCount": 24,
+      "status": "missing-source",
+      "runtimeFileCount": 0,
       "starterUse": [
         "trees",
         "bushes",
@@ -93,8 +93,8 @@
       "provider": "google-drive-folder",
       "license": "CC0 1.0",
       "publicDir": "packages/client/public/assets/packs/ultimate-monsters",
-      "status": "staged",
-      "runtimeFileCount": 60,
+      "status": "missing-source",
+      "runtimeFileCount": 0,
       "starterUse": [
         "enemy replacements",
         "elite variants",
@@ -109,6 +109,34 @@
         {
           "kind": "download",
           "url": "https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C?usp=sharing"
+        }
+      ]
+    },
+    {
+      "id": "kenney-castle-kit",
+      "name": "Castle Kit",
+      "category": "fortifications",
+      "provider": "direct-zip",
+      "license": "CC0 1.0",
+      "publicDir": "packages/client/public/assets/packs/kenney-castle-kit",
+      "status": "staged",
+      "runtimeFileCount": 165,
+      "starterUse": [
+        "castle walls",
+        "towers",
+        "gates",
+        "trees",
+        "rocks",
+        "siege props"
+      ],
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://www.kenney.nl/assets/castle-kit"
+        },
+        {
+          "kind": "download",
+          "url": "https://www.kenney.nl/media/pages/assets/castle-kit/5e344a4444-1711543616/kenney_castle-kit.zip"
         }
       ]
     }

@@ -3,8 +3,18 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { ClientSession } from "../net/clientSession";
 import { InputController } from "../player/controller";
 import { WorldView } from "../scene/world";
-import { AppScreen, ClientSettings, InventoryContextMenuState, PauseTab, RoomStateView, UiState } from "../types";
-import { createShell, renderGameCursor, renderHud, renderInventory, renderShellState, renderTooltip } from "../ui/dom";
+import {
+  AppScreen,
+  ClientSettings,
+  InventoryContextMenuState,
+  InventoryFilter,
+  InventorySelection,
+  InventorySort,
+  PauseTab,
+  RoomStateView,
+  UiState,
+} from "../types";
+import { attachInventoryHandlers, createShell, renderGameCursor, renderHud, renderInventory, renderShellState, renderTooltip } from "../ui/dom";
 
 export class GameApp {
   private readonly refs = createShell();
@@ -22,7 +32,10 @@ export class GameApp {
     pauseTab: "menu",
     settings: this.loadSettings(),
     inventoryOpen: false,
+    inventorySelection: null,
     inventoryContextMenu: null,
+    inventoryFilter: "all",
+    inventorySort: "recent",
   };
   private lastInputSentAt = 0;
   private rafId = 0;
@@ -59,12 +72,20 @@ export class GameApp {
     this.refs.inventoryCloseButton.addEventListener("click", () => {
       this.toggleInventory(false);
     });
-    this.refs.inventoryOverlay.addEventListener("pointerdown", (event) => {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest(".inventory-context-menu")) {
-        this.closeInventoryContextMenu();
-      }
+    attachInventoryHandlers(this.refs, {
+      onSelect: (selection) => this.handleSelectInventory(selection),
+      onEquipItem: (item) => this.handleEquipItem(item),
+      onUnequipSlot: (slot) => this.handleUnequipSlot(slot),
+      onDropItem: (item) => this.handleDropItem(item),
+      onOpenContextMenu: (selection, position) => this.openInventoryContextMenu(selection, position),
+      onCloseContextMenu: () => this.closeInventoryContextMenu(),
+      onChangeFilter: (filter) => this.setInventoryFilter(filter),
+      onChangeSort: (sort) => this.setInventorySort(sort),
+      onClose: () => this.toggleInventory(false),
     });
+    // Close any open context menu on window scroll/resize so it doesn't float away.
+    window.addEventListener("resize", () => this.closeInventoryContextMenu());
+    window.addEventListener("scroll", () => this.closeInventoryContextMenu(), true);
     this.renderUi();
     this.loop();
   }
@@ -88,6 +109,7 @@ export class GameApp {
       this.uiState.inventoryOpen = !this.uiState.inventoryOpen;
       if (!this.uiState.inventoryOpen) {
         this.uiState.inventoryContextMenu = null;
+        this.uiState.inventorySelection = null;
       }
       this.renderUi();
     }
@@ -173,6 +195,7 @@ export class GameApp {
     if (this.uiState.inventoryOpen) {
       this.uiState.inventoryOpen = false;
       this.uiState.inventoryContextMenu = null;
+      this.uiState.inventorySelection = null;
       this.renderUi();
       return;
     }
@@ -200,6 +223,7 @@ export class GameApp {
     this.uiState.screen = "title";
     this.uiState.inventoryOpen = false;
     this.uiState.inventoryContextMenu = null;
+    this.uiState.inventorySelection = null;
     this.uiState.pauseTab = "menu";
     this.uiState.hoveredItem = null;
     this.currentTargetEnemyId = null;
@@ -253,16 +277,12 @@ export class GameApp {
       this.refs,
       this.uiState.profile,
       this.uiState.screen === "playing" && this.uiState.inventoryOpen,
-      this.uiState.hoveredItem,
+      this.uiState.inventorySelection,
       this.uiState.inventoryContextMenu,
-      (item) => this.handleEquipItem(item),
-      (slot) => this.handleUnequipSlot(slot),
-      (item) => this.handleHoverItem(item),
-      (item, position) => this.openInventoryContextMenu(item, position),
-      (action, item) => this.handleInventoryContextAction(action, item),
-      () => this.toggleInventory(false),
+      this.uiState.inventoryFilter,
+      this.uiState.inventorySort,
     );
-    renderTooltip(this.refs, this.uiState.hoveredItem, this.uiState.profile);
+    renderTooltip(this.refs, this.uiState.inventorySelection, this.uiState.profile);
   }
 
   private renderHudOnly(): void {
@@ -274,6 +294,8 @@ export class GameApp {
       return;
     }
     this.session?.equipItem(item.id, item.slot as ItemSlotType);
+    this.uiState.inventoryContextMenu = null;
+    this.renderUi();
   }
 
   private handleUnequipSlot(slot: ItemSlotType): void {
@@ -281,17 +303,49 @@ export class GameApp {
       return;
     }
     this.session?.unequipSlot(slot);
+    this.uiState.inventoryContextMenu = null;
+    this.renderUi();
   }
 
-  private handleHoverItem(item: GeneratedItemInstance | null): void {
-    this.uiState.hoveredItem = item;
-    renderTooltip(this.refs, this.uiState.hoveredItem, this.uiState.profile);
+  private handleDropItem(item: GeneratedItemInstance): void {
+    if (this.uiState.screen !== "playing") {
+      return;
+    }
+    this.session?.dropItem(item.id);
+    this.uiState.inventoryContextMenu = null;
+    // Clear selection if we just dropped the selected item.
+    if (this.uiState.inventorySelection?.kind === "backpack" && this.uiState.inventorySelection.itemId === item.id) {
+      this.uiState.inventorySelection = null;
+    }
+    this.renderUi();
   }
 
-  private openInventoryContextMenu(item: GeneratedItemInstance, position: { x: number; y: number }): void {
-    this.uiState.hoveredItem = item;
+  private handleSelectInventory(selection: InventorySelection | null): void {
+    const previous = this.uiState.inventorySelection;
+    if (this.selectionsEqual(previous, selection)) {
+      return;
+    }
+    this.uiState.inventorySelection = selection;
+    // Keep the context menu in sync with the current selection; close if selection changes away.
+    if (this.uiState.inventoryContextMenu) {
+      this.uiState.inventoryContextMenu = null;
+    }
+    this.renderUi();
+  }
+
+  private selectionsEqual(a: InventorySelection | null, b: InventorySelection | null): boolean {
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    if (a.kind !== b.kind) return false;
+    if (a.kind === "backpack" && b.kind === "backpack") return a.itemId === b.itemId;
+    if (a.kind === "equipment" && b.kind === "equipment") return a.slot === b.slot;
+    return false;
+  }
+
+  private openInventoryContextMenu(selection: InventorySelection, position: { x: number; y: number }): void {
+    this.uiState.inventorySelection = selection;
     this.uiState.inventoryContextMenu = {
-      itemId: item.id,
+      selection,
       x: position.x,
       y: position.y,
     };
@@ -306,13 +360,15 @@ export class GameApp {
     this.renderUi();
   }
 
-  private handleInventoryContextAction(action: "equip" | "drop", item: GeneratedItemInstance): void {
-    if (action === "equip") {
-      this.handleEquipItem(item);
-    } else if (this.uiState.screen === "playing") {
-      this.session?.dropItem(item.id);
-    }
-    this.uiState.inventoryContextMenu = null;
+  private setInventoryFilter(filter: InventoryFilter): void {
+    if (this.uiState.inventoryFilter === filter) return;
+    this.uiState.inventoryFilter = filter;
+    this.renderUi();
+  }
+
+  private setInventorySort(sort: InventorySort): void {
+    if (this.uiState.inventorySort === sort) return;
+    this.uiState.inventorySort = sort;
     this.renderUi();
   }
 
@@ -341,6 +397,7 @@ export class GameApp {
     this.uiState.inventoryOpen = open;
     if (!open) {
       this.uiState.inventoryContextMenu = null;
+      this.uiState.inventorySelection = null;
     }
     this.renderUi();
   }

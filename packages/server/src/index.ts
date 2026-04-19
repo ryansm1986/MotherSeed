@@ -8,8 +8,9 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ROOM_NAME } from "@motherseed/shared";
 import { RunRoom } from "./RunRoom.js";
 import { ProfileRepository } from "./profileRepository.js";
+import { getServerStatus, markServerStarted } from "./serverStatus.js";
 
-Encoder.BUFFER_SIZE = 64 * 1024;
+Encoder.BUFFER_SIZE = Math.max(Encoder.BUFFER_SIZE, 64 * 1024);
 
 const port = Number(process.env.PORT ?? 2567);
 const app = express();
@@ -20,7 +21,11 @@ const repository = new ProfileRepository(path.resolve(process.cwd(), "data", "pr
 await repository.ensureReady();
 
 app.get("/health", (_request: Request, response: Response) => {
-  response.json({ ok: true, room: ROOM_NAME });
+  response.status(getServerStatus().ok ? 200 : 503).json({ room: ROOM_NAME, ...getServerStatus() });
+});
+
+app.get("/health/live", (_request: Request, response: Response) => {
+  response.status(getServerStatus().ok ? 200 : 503).json({ room: ROOM_NAME, ...getServerStatus() });
 });
 
 const server = http.createServer(app);
@@ -33,5 +38,6 @@ const gameServer = new Server({
 gameServer.define(ROOM_NAME, RunRoom, { profileRepository: repository });
 
 server.listen(port, () => {
+  markServerStarted(port);
   console.log(`MotherSeed server listening on http://localhost:${port}`);
 });

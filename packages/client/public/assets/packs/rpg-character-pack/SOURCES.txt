@@ -4,7 +4,7 @@ Provider: google-drive-folder
 License: CC0 1.0
 Preferred runtime format: glTF
 Raw source directory: assets/raw/rpg-character-pack
-Staged runtime files: 19
+Staged runtime files: 0
 
 home: https://quaternius.com/packs/rpgcharacters.html
 download: https://drive.google.com/drive/folders/1MIRQXLfTd21HMI5rwOb6Xy0rv0xv1m8b?usp=sharing

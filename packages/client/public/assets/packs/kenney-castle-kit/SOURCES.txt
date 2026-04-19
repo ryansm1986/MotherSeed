@@ -1,0 +1,12 @@
+Pack: Castle Kit
+ID: kenney-castle-kit
+Provider: direct-zip
+License: CC0 1.0
+Preferred runtime format: GLB
+Raw source directory: assets/raw/kenney-castle-kit
+Staged runtime files: 165
+
+home: https://www.kenney.nl/assets/castle-kit
+download: https://www.kenney.nl/media/pages/assets/castle-kit/5e344a4444-1711543616/kenney_castle-kit.zip
+
+Notes: Primary modular fortress kit for rebuilding the overworld citadel with asset-driven walls, towers and gate pieces instead of placeholder geometry.

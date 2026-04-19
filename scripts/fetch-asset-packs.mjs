@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { pipeline } from "node:stream/promises";
+import { spawn } from "node:child_process";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -66,6 +67,68 @@ async function fetchText(url) {
   }
 
   return response.text();
+}
+
+async function downloadToFile(url, targetPath) {
+  const response = await fetch(url, {
+    redirect: "follow",
+    headers: {
+      "user-agent": "MotherSeed Asset Sync/1.0"
+    }
+  });
+
+  if (!response.ok || !response.body) {
+    throw new Error(`Download failed for ${url} with status ${response.status}.`);
+  }
+
+  await ensureDirectory(path.dirname(targetPath));
+  await pipeline(response.body, createWriteStream(targetPath));
+}
+
+async function listFilesRecursive(rootDir) {
+  if (!(await pathExists(rootDir))) {
+    return [];
+  }
+
+  const files = [];
+  async function walk(currentDir) {
+    const entries = await fs.readdir(currentDir, { withFileTypes: true });
+    for (const entry of entries) {
+      const absolutePath = path.join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(absolutePath);
+        continue;
+      }
+      files.push(path.relative(rootDir, absolutePath));
+    }
+  }
+
+  await walk(rootDir);
+  return files;
+}
+
+async function extractZipArchive(archivePath, destinationDir) {
+  await ensureDirectory(destinationDir);
+
+  await new Promise((resolve, reject) => {
+    const child = spawn("tar", ["-xf", archivePath, "-C", destinationDir], {
+      cwd: repoRoot,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      reject(new Error(`Archive extraction failed for ${archivePath} with code ${code}.\n${stderr}`));
+    });
+  });
 }
 
 function extractGoogleDriveIvdLiteral(html) {
@@ -178,6 +241,36 @@ async function fetchPack(pack) {
     return {
       id: pack.id,
       downloadedCount: downloadedFiles.length,
+      rawDir: pack.rawDir
+    };
+  }
+
+  if (pack.provider === "direct-zip") {
+    const url = pack.providerConfig?.url;
+    if (!url) {
+      throw new Error(`Pack ${pack.id} is missing providerConfig.url.`);
+    }
+
+    const urlPath = new URL(url).pathname;
+    const archiveName = pack.providerConfig?.archiveName ?? path.basename(urlPath) ?? `${pack.id}.zip`;
+    const archivePath = path.join(rawDir, archiveName);
+    const existingBefore = await listFilesRecursive(rawDir);
+
+    if (!(await pathExists(archivePath))) {
+      console.log(`Downloading ${archiveName}`);
+      await downloadToFile(url, archivePath);
+    }
+
+    const shouldExtract = existingBefore.filter((entry) => path.basename(entry) !== archiveName).length === 0;
+    if (shouldExtract) {
+      console.log(`Extracting ${archiveName}`);
+      await extractZipArchive(archivePath, rawDir);
+    }
+
+    const extractedFiles = await listFilesRecursive(rawDir);
+    return {
+      id: pack.id,
+      downloadedCount: extractedFiles.length,
       rawDir: pack.rawDir
     };
   }

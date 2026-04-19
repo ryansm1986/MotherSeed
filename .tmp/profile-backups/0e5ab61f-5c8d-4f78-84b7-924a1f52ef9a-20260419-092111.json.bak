@@ -1,0 +1,4228 @@
+{
+  "id": "0e5ab61f-5c8d-4f78-84b7-924a1f52ef9a",
+  "version": 1,
+  "level": 15,
+  "xp": 396,
+  "allocatedStats": {
+    "strength": 19,
+    "intelligence": 19,
+    "dexterity": 19
+  },
+  "inventory": [
+    {
+      "id": "item-2956355903",
+      "seed": -1338611393,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-sword-vanguard",
+      "name": "Fire Vanguard Sword",
+      "family": "sword",
+      "primaryElement": "fire",
+      "stats": {
+        "strength": 6.78,
+        "dexterity": 1.78
+      },
+      "attackProfile": {
+        "id": "attack-sword-arc",
+        "name": "Arc Slash",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "cleave"
+        ],
+        "baseDamage": 21.25,
+        "cadenceSeconds": 0.85,
+        "range": 3.3,
+        "element": "fire",
+        "chargeGain": 0.45
+      },
+      "special": {
+        "id": "special-sword-flame-cleave",
+        "name": "Cinder Cross",
+        "description": "A double slash that brands targets with burn mark.",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "fire",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 36.25,
+        "element": "fire",
+        "appliedReactionTags": [
+          "burn_mark"
+        ],
+        "detonatorTags": [],
+        "range": 4.5
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 20.28,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-spell-on-hit",
+          "name": "Rune Spill",
+          "description": "Critical hits release a secondary spell pulse.",
+          "key": "spell_on_hit",
+          "magnitude": 16.25,
+          "trigger": "on_crit",
+          "targetTags": [
+            "projectile",
+            "spell"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 10.72,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Fire Vanguard Sword [rare]",
+        "Auto: Arc Slash (fire, 21 dmg)",
+        "Special: Cinder Cross (fire, cost 1)",
+        "+6.8 strength",
+        "+1.8 dexterity",
+        "Twin Sigil: Special casts have a chance to echo once. (20)",
+        "Rune Spill: Critical hits release a secondary spell pulse. (16)",
+        "Ember Wake: on_kill -> zone (11)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-2198166028",
+      "seed": -2096801268,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-dagger-phantom",
+      "name": "Lightning Phantom Dagger",
+      "family": "dagger",
+      "primaryElement": "lightning",
+      "stats": {
+        "dexterity": 1.96,
+        "strength": 1.21
+      },
+      "attackProfile": {
+        "id": "attack-dagger-sting",
+        "name": "Twin Sting",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "mobility"
+        ],
+        "baseDamage": 12.32,
+        "cadenceSeconds": 0.42,
+        "range": 2.6,
+        "element": "lightning",
+        "chargeGain": 0.28
+      },
+      "special": {
+        "id": "special-dagger-venom-finisher",
+        "name": "Toxic Bloom",
+        "description": "Blink to the target and detonate venom marks.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "mobility",
+          "poison",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 2.5,
+        "baseDamage": 26.88,
+        "element": "poison",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "venom_mark"
+        ],
+        "range": 6
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-spell-on-hit",
+          "name": "Rune Spill",
+          "description": "Critical hits release a secondary spell pulse.",
+          "key": "spell_on_hit",
+          "magnitude": 16.87,
+          "trigger": "on_crit",
+          "targetTags": [
+            "projectile",
+            "spell"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 14.62,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Lightning Phantom Dagger [magic]",
+        "Auto: Twin Sting (lightning, 12 dmg)",
+        "Special: Toxic Bloom (poison, cost 1)",
+        "+2.0 dexterity",
+        "+1.2 strength",
+        "Rune Spill: Critical hits release a secondary spell pulse. (17)",
+        "Radiant Spill: on_special_cast -> heal_pulse (15)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-2450803485",
+      "seed": -1844163811,
+      "slot": "weapon",
+      "rarity": "common",
+      "baseId": "weapon-staff-oracle",
+      "name": "Lightning Oracle Staff",
+      "family": "staff",
+      "primaryElement": "lightning",
+      "stats": {
+        "intelligence": 5.14,
+        "dexterity": 1.31
+      },
+      "attackProfile": {
+        "id": "attack-staff-bolt",
+        "name": "Arc Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "chain"
+        ],
+        "baseDamage": 13,
+        "cadenceSeconds": 0.95,
+        "range": 8.2,
+        "element": "lightning",
+        "chargeGain": 0.5
+      },
+      "special": {
+        "id": "special-staff-chain-detonation",
+        "name": "Skybreaker Beam",
+        "description": "A beam that detonates shock marks and bounces through nearby foes.",
+        "payload": "beam",
+        "tags": [
+          "spell",
+          "lightning",
+          "chain",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3.5,
+        "baseDamage": 28,
+        "element": "lightning",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "shock_mark"
+        ],
+        "range": 8
+      },
+      "modifiers": [],
+      "effects": [],
+      "tooltip": [
+        "Lightning Oracle Staff [common]",
+        "Auto: Arc Bolt (lightning, 13 dmg)",
+        "Special: Skybreaker Beam (lightning, cost 1)",
+        "+5.1 intelligence",
+        "+1.3 dexterity"
+      ],
+      "value": 50
+    },
+    {
+      "id": "item-3848485994",
+      "seed": -446481302,
+      "slot": "helm",
+      "rarity": "common",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Venom",
+      "stats": {
+        "intelligence": 3.69,
+        "dexterity": 0.84
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 14.65,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.86,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Venom [common]",
+        "+3.7 intelligence",
+        "+0.8 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (15)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-4101123451",
+      "seed": -193843845,
+      "slot": "chest",
+      "rarity": "magic",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Tempests",
+      "stats": {
+        "strength": 3.16,
+        "intelligence": 2.17
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-heal-pulse",
+          "name": "Mercy Loop",
+          "description": "Special casts release a burst of healing.",
+          "key": "heal_burst",
+          "magnitude": 9.97,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "heal",
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-dodge-ward",
+          "name": "Aegis Step",
+          "family": "defensive_proc",
+          "trigger": "on_dodge",
+          "payload": "shield_pulse",
+          "magnitude": 13.36,
+          "tags": [
+            "support",
+            "mobility"
+          ],
+          "appliedReactionTags": [],
+          "key": "shield_pulse"
+        },
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 17.03,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Tempests [magic]",
+        "+3.2 strength",
+        "+2.2 intelligence",
+        "Mercy Loop: Special casts release a burst of healing. (10)",
+        "Aegis Step: on_dodge -> shield_pulse (13)",
+        "Radiant Spill: on_special_cast -> heal_pulse (17)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-3342933576",
+      "seed": -952033720,
+      "slot": "boots",
+      "rarity": "common",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Tempests",
+      "stats": {
+        "dexterity": 1.57,
+        "intelligence": 0.26
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 14.14,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 10.74,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Tempests [common]",
+        "+1.6 dexterity",
+        "+0.3 intelligence",
+        "Ashwake: Kills leave behind elemental ground zones. (14)",
+        "Ember Wake: on_kill -> zone (11)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-3595571033",
+      "seed": -699396263,
+      "slot": "ring_a",
+      "rarity": "rare",
+      "baseId": "ring-storm",
+      "name": "Storm Ring of Venom",
+      "stats": {
+        "intelligence": 3.5,
+        "dexterity": 2.95
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.75,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 14.65,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 15.03,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.71,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Storm Ring of Venom [rare]",
+        "+3.5 intelligence",
+        "+3.0 dexterity",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (2)",
+        "Ward Bloom: Dodging emits a protective shield pulse. (15)",
+        "Ember Wake: on_kill -> zone (15)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-699396262",
+      "seed": 699396262,
+      "slot": "ring_b",
+      "rarity": "magic",
+      "baseId": "ring-venom",
+      "name": "Venom Ring of Tides",
+      "stats": {
+        "dexterity": 1.24,
+        "strength": 1.39
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 8.95,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 10.26,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        },
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 9.82,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Venom Ring of Tides [magic]",
+        "+1.2 dexterity",
+        "+1.4 strength",
+        "Ward Bloom: Dodging emits a protective shield pulse. (9)",
+        "Venom Siphon: on_hit -> projectile (10)",
+        "Ember Wake: on_kill -> zone (10)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-952033719",
+      "seed": 952033719,
+      "slot": "amulet",
+      "rarity": "common",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Ash",
+      "stats": {
+        "intelligence": 3.3,
+        "strength": 0.34
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.3,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 10.21,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Ash [common]",
+        "+3.3 intelligence",
+        "+0.3 strength",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (1)",
+        "Radiant Spill: on_special_cast -> heal_pulse (10)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-102170818",
+      "seed": 102170818,
+      "slot": "helm",
+      "rarity": "common",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Mercy",
+      "stats": {
+        "intelligence": 1.29,
+        "dexterity": 0.1
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.54,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 7.27,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Mercy [common]",
+        "+1.3 intelligence",
+        "+0.1 dexterity",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (2)",
+        "Venom Siphon: on_hit -> projectile (7)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-100947801",
+      "seed": 100947801,
+      "slot": "chest",
+      "rarity": "rare",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Venom",
+      "stats": {
+        "strength": 2.15,
+        "intelligence": 1.01
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-spell-on-hit",
+          "name": "Rune Spill",
+          "description": "Critical hits release a secondary spell pulse.",
+          "key": "spell_on_hit",
+          "magnitude": 14.38,
+          "trigger": "on_crit",
+          "targetTags": [
+            "projectile",
+            "spell"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 20.19,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-dodge-ward",
+          "name": "Aegis Step",
+          "family": "defensive_proc",
+          "trigger": "on_dodge",
+          "payload": "shield_pulse",
+          "magnitude": 11.41,
+          "tags": [
+            "support",
+            "mobility"
+          ],
+          "appliedReactionTags": [],
+          "key": "shield_pulse"
+        },
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 13.72,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Venom [rare]",
+        "+2.1 strength",
+        "+1.0 intelligence",
+        "Rune Spill: Critical hits release a secondary spell pulse. (14)",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (20)",
+        "Aegis Step: on_dodge -> shield_pulse (11)",
+        "Radiant Spill: on_special_cast -> heal_pulse (14)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-103919604",
+      "seed": 103919604,
+      "slot": "amulet",
+      "rarity": "magic",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Venom",
+      "stats": {
+        "intelligence": 2.25,
+        "strength": 1.69
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 25.37,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.32,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.56,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Venom [magic]",
+        "+2.3 intelligence",
+        "+1.7 strength",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (25)",
+        "Radiant Spill: on_special_cast -> heal_pulse (16)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-103613971",
+      "seed": 103613971,
+      "slot": "helm",
+      "rarity": "magic",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Ash",
+      "stats": {
+        "intelligence": 4.12,
+        "dexterity": 0.74
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 23.53,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.11,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        },
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 7.01,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Ash [magic]",
+        "+4.1 intelligence",
+        "+0.7 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (24)",
+        "Storm Relay: on_hit -> chain (1)",
+        "Venom Siphon: on_hit -> projectile (7)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-957856921",
+      "seed": 957856921,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-sword-vanguard",
+      "name": "Lightning Vanguard Sword",
+      "family": "sword",
+      "primaryElement": "lightning",
+      "stats": {
+        "strength": 8.01,
+        "dexterity": 2.43
+      },
+      "attackProfile": {
+        "id": "attack-sword-arc",
+        "name": "Arc Slash",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "cleave"
+        ],
+        "baseDamage": 19.04,
+        "cadenceSeconds": 0.85,
+        "range": 3.3,
+        "element": "lightning",
+        "chargeGain": 0.45
+      },
+      "special": {
+        "id": "special-sword-shock-dash",
+        "name": "Storm Lunge",
+        "description": "Dash through enemies and apply a shock mark.",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "mobility",
+          "lightning",
+          "chain"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 29.12,
+        "element": "lightning",
+        "appliedReactionTags": [
+          "shock_mark"
+        ],
+        "detonatorTags": [],
+        "range": 5.5
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 24.49,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.46,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Lightning Vanguard Sword [magic]",
+        "Auto: Arc Slash (lightning, 19 dmg)",
+        "Special: Storm Lunge (lightning, cost 1)",
+        "+8.0 strength",
+        "+2.4 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (24)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-968651126",
+      "seed": 968651126,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-axe-ravager",
+      "name": "Physical Ravager Axe",
+      "family": "axe",
+      "primaryElement": "physical",
+      "stats": {
+        "strength": 4.98,
+        "dexterity": 1.75
+      },
+      "attackProfile": {
+        "id": "attack-axe-cleave",
+        "name": "Rend Cleave",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "heavy",
+          "cleave"
+        ],
+        "baseDamage": 24.64,
+        "cadenceSeconds": 1.2,
+        "range": 3.6,
+        "element": "physical",
+        "chargeGain": 0.55
+      },
+      "special": {
+        "id": "special-axe-frost-breaker",
+        "name": "Shatterfall",
+        "description": "A crushing blow that detonates frost marks.",
+        "payload": "slam",
+        "tags": [
+          "melee",
+          "heavy",
+          "ice",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 4,
+        "baseDamage": 42.56,
+        "element": "ice",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "frost_mark"
+        ],
+        "range": 4
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.66,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 10.36,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Physical Ravager Axe [magic]",
+        "Auto: Rend Cleave (physical, 25 dmg)",
+        "Special: Shatterfall (ice, cost 1)",
+        "+5.0 strength",
+        "+1.8 dexterity",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (2)",
+        "Venom Siphon: on_hit -> projectile (10)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-943728455",
+      "seed": 943728455,
+      "slot": "weapon",
+      "rarity": "common",
+      "baseId": "weapon-dagger-phantom",
+      "name": "Poison Phantom Dagger",
+      "family": "dagger",
+      "primaryElement": "poison",
+      "stats": {
+        "dexterity": 2.4,
+        "strength": 0.46
+      },
+      "attackProfile": {
+        "id": "attack-dagger-sting",
+        "name": "Twin Sting",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "mobility"
+        ],
+        "baseDamage": 11,
+        "cadenceSeconds": 0.42,
+        "range": 2.6,
+        "element": "poison",
+        "chargeGain": 0.28
+      },
+      "special": {
+        "id": "special-dagger-shadow-needle",
+        "name": "Needle Rush",
+        "description": "Strike rapidly and apply venom mark.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "poison"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 2.5,
+        "baseDamage": 19,
+        "element": "poison",
+        "appliedReactionTags": [
+          "venom_mark"
+        ],
+        "detonatorTags": [],
+        "range": 5.8
+      },
+      "modifiers": [],
+      "effects": [],
+      "tooltip": [
+        "Poison Phantom Dagger [common]",
+        "Auto: Twin Sting (poison, 11 dmg)",
+        "Special: Needle Rush (poison, cost 1)",
+        "+2.4 dexterity",
+        "+0.5 strength"
+      ],
+      "value": 50
+    },
+    {
+      "id": "item-195821688",
+      "seed": 195821688,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-dagger-phantom",
+      "name": "Lightning Phantom Dagger",
+      "family": "dagger",
+      "primaryElement": "lightning",
+      "stats": {
+        "dexterity": 7.86,
+        "strength": 1.76
+      },
+      "attackProfile": {
+        "id": "attack-dagger-sting",
+        "name": "Twin Sting",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "mobility"
+        ],
+        "baseDamage": 12.32,
+        "cadenceSeconds": 0.42,
+        "range": 2.6,
+        "element": "lightning",
+        "chargeGain": 0.28
+      },
+      "special": {
+        "id": "special-dagger-venom-finisher",
+        "name": "Toxic Bloom",
+        "description": "Blink to the target and detonate venom marks.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "mobility",
+          "poison",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 2.5,
+        "baseDamage": 26.88,
+        "element": "poison",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "venom_mark"
+        ],
+        "range": 6
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-spell-on-hit",
+          "name": "Rune Spill",
+          "description": "Critical hits release a secondary spell pulse.",
+          "key": "spell_on_hit",
+          "magnitude": 10.83,
+          "trigger": "on_crit",
+          "targetTags": [
+            "projectile",
+            "spell"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 15.62,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Lightning Phantom Dagger [magic]",
+        "Auto: Twin Sting (lightning, 12 dmg)",
+        "Special: Toxic Bloom (poison, cost 1)",
+        "+7.9 dexterity",
+        "+1.8 strength",
+        "Rune Spill: Critical hits release a secondary spell pulse. (11)",
+        "Radiant Spill: on_special_cast -> heal_pulse (16)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-185060759",
+      "seed": 185060759,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-fist-titan",
+      "name": "Physical Titan Fists",
+      "family": "fist",
+      "primaryElement": "physical",
+      "stats": {
+        "strength": 5.97,
+        "dexterity": 2.33
+      },
+      "attackProfile": {
+        "id": "attack-fist-flurry",
+        "name": "Pulse Jab",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "heal"
+        ],
+        "baseDamage": 15,
+        "cadenceSeconds": 0.46,
+        "range": 2.4,
+        "element": "physical",
+        "chargeGain": 0.34
+      },
+      "special": {
+        "id": "special-fist-healing-strike",
+        "name": "Pulse Driver",
+        "description": "Unload a flurry that detonates heal seed into a healing nova.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "heal",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 31.25,
+        "element": "physical",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "heal_seed"
+        ],
+        "healAmount": 22,
+        "range": 4
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 11.3,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 23.03,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.45,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Physical Titan Fists [rare]",
+        "Auto: Pulse Jab (physical, 15 dmg)",
+        "Special: Pulse Driver (physical, cost 1)",
+        "+6.0 strength",
+        "+2.3 dexterity",
+        "Ashwake: Kills leave behind elemental ground zones. (11)",
+        "Twin Sigil: Special casts have a chance to echo once. (23)",
+        "Radiant Spill: on_special_cast -> heal_pulse (16)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-565803807",
+      "seed": 565803807,
+      "slot": "amulet",
+      "rarity": "rare",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Venom",
+      "stats": {
+        "intelligence": 4.97,
+        "strength": 1.05
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 2.51,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 19.25,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.88,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        },
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 18.61,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Venom [rare]",
+        "+5.0 intelligence",
+        "+1.1 strength",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (3)",
+        "Twin Sigil: Special casts have a chance to echo once. (19)",
+        "Storm Relay: on_hit -> chain (3)",
+        "Radiant Spill: on_special_cast -> heal_pulse (19)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-564800644",
+      "seed": 564800644,
+      "slot": "ring_b",
+      "rarity": "common",
+      "baseId": "ring-venom",
+      "name": "Venom Ring of Venom",
+      "stats": {
+        "dexterity": 2.98,
+        "strength": 1.94
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 26.05,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.92,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Venom Ring of Venom [common]",
+        "+3.0 dexterity",
+        "+1.9 strength",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (26)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-485166177",
+      "seed": 485166177,
+      "slot": "chest",
+      "rarity": "common",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Ash",
+      "stats": {
+        "strength": 3.01,
+        "intelligence": 0.81
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 12.06,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.56,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Ash [common]",
+        "+3.0 strength",
+        "+0.8 intelligence",
+        "Ward Bloom: Dodging emits a protective shield pulse. (12)",
+        "Radiant Spill: on_special_cast -> heal_pulse (17)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-486038522",
+      "seed": 486038522,
+      "slot": "chest",
+      "rarity": "common",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Echoes",
+      "stats": {
+        "strength": 2.53,
+        "intelligence": 0.89
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.69,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 11.12,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Echoes [common]",
+        "+2.5 strength",
+        "+0.9 intelligence",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (2)",
+        "Radiant Spill: on_special_cast -> heal_pulse (11)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-483238743",
+      "seed": 483238743,
+      "slot": "boots",
+      "rarity": "magic",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Ash",
+      "stats": {
+        "dexterity": 3.36,
+        "intelligence": 1.79
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.16,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 10.31,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 12.16,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Ash [magic]",
+        "+3.4 dexterity",
+        "+1.8 intelligence",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Ember Wake: on_kill -> zone (10)",
+        "Venom Siphon: on_hit -> projectile (12)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-483461808",
+      "seed": 483461808,
+      "slot": "boots",
+      "rarity": "magic",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Echoes",
+      "stats": {
+        "dexterity": 1.51,
+        "intelligence": 1.92
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.57,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 15.59,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 7.12,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Echoes [magic]",
+        "+1.5 dexterity",
+        "+1.9 intelligence",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (2)",
+        "Ember Wake: on_kill -> zone (16)",
+        "Venom Siphon: on_hit -> projectile (7)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-994782361",
+      "seed": 994782361,
+      "slot": "amulet",
+      "rarity": "epic",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Echoes",
+      "stats": {
+        "intelligence": 3.94,
+        "strength": 1.58
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 10.62,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 12.03,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.31,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.62,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Echoes [epic]",
+        "+3.9 intelligence",
+        "+1.6 strength",
+        "Ward Bloom: Dodging emits a protective shield pulse. (11)",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (12)",
+        "Radiant Spill: on_special_cast -> heal_pulse (16)",
+        "Storm Relay: on_hit -> chain (3)"
+      ],
+      "value": 105
+    },
+    {
+      "id": "item-995654402",
+      "seed": 995654402,
+      "slot": "amulet",
+      "rarity": "common",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Venom",
+      "stats": {
+        "intelligence": 1.78,
+        "strength": 0.66
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 20.32,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.89,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Venom [common]",
+        "+1.8 intelligence",
+        "+0.7 strength",
+        "Ashwake: Kills leave behind elemental ground zones. (20)",
+        "Storm Relay: on_hit -> chain (3)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-997032879",
+      "seed": 997032879,
+      "slot": "helm",
+      "rarity": "common",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Tempests",
+      "stats": {
+        "intelligence": 3.6,
+        "dexterity": 1.08
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.09,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 11.86,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Tempests [common]",
+        "+3.6 intelligence",
+        "+1.1 dexterity",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Venom Siphon: on_hit -> projectile (12)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-997272136",
+      "seed": 997272136,
+      "slot": "helm",
+      "rarity": "rare",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Tides",
+      "stats": {
+        "intelligence": 1.68,
+        "dexterity": 2.41
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 9.21,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 29.84,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 11.63,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Tides [rare]",
+        "+1.7 intelligence",
+        "+2.4 dexterity",
+        "Ward Bloom: Dodging emits a protective shield pulse. (9)",
+        "Twin Sigil: Special casts have a chance to echo once. (30)",
+        "Ember Wake: on_kill -> zone (12)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-774056744",
+      "seed": 774056744,
+      "slot": "boots",
+      "rarity": "common",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Tides",
+      "stats": {
+        "dexterity": 3.09,
+        "intelligence": 0.68
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 14.82,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 9.96,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Tides [common]",
+        "+3.1 dexterity",
+        "+0.7 intelligence",
+        "Ward Bloom: Dodging emits a protective shield pulse. (15)",
+        "Ember Wake: on_kill -> zone (10)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-774929587",
+      "seed": 774929587,
+      "slot": "ring_a",
+      "rarity": "magic",
+      "baseId": "ring-storm",
+      "name": "Storm Ring of Echoes",
+      "stats": {
+        "intelligence": 2.28,
+        "dexterity": 2.95
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.1,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.89,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        },
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 12.95,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Storm Ring of Echoes [magic]",
+        "+2.3 intelligence",
+        "+3.0 dexterity",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (1)",
+        "Storm Relay: on_hit -> chain (3)",
+        "Ember Wake: on_kill -> zone (13)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-772113438",
+      "seed": 772113438,
+      "slot": "ring_a",
+      "rarity": "common",
+      "baseId": "ring-storm",
+      "name": "Storm Ring of Echoes",
+      "stats": {
+        "intelligence": 1.01,
+        "dexterity": 1.43
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 25.41,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 13.58,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Storm Ring of Echoes [common]",
+        "+1.0 intelligence",
+        "+1.4 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (25)",
+        "Ember Wake: on_kill -> zone (14)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-946546580",
+      "seed": 946546580,
+      "slot": "amulet",
+      "rarity": "epic",
+      "baseId": "amulet-halo",
+      "name": "Halo Amulet of Venom",
+      "stats": {
+        "intelligence": 2.75,
+        "strength": 0.65
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 2.38,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.37,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.77,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.74,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Halo Amulet of Venom [epic]",
+        "+2.8 intelligence",
+        "+0.7 strength",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (2)",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Radiant Spill: on_special_cast -> heal_pulse (17)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 105
+    },
+    {
+      "id": "item-947417103",
+      "seed": 947417103,
+      "slot": "helm",
+      "rarity": "magic",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Echoes",
+      "stats": {
+        "intelligence": 3.14,
+        "dexterity": 1.84
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-spell-on-hit",
+          "name": "Rune Spill",
+          "description": "Critical hits release a secondary spell pulse.",
+          "key": "spell_on_hit",
+          "magnitude": 11.98,
+          "trigger": "on_crit",
+          "targetTags": [
+            "projectile",
+            "spell"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.2,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        },
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 13.3,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Echoes [magic]",
+        "+3.1 intelligence",
+        "+1.8 dexterity",
+        "Rune Spill: Critical hits release a secondary spell pulse. (12)",
+        "Storm Relay: on_hit -> chain (2)",
+        "Venom Siphon: on_hit -> projectile (13)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-944605346",
+      "seed": 944605346,
+      "slot": "chest",
+      "rarity": "rare",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Echoes",
+      "stats": {
+        "strength": 2.46,
+        "intelligence": 1.99
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-heal-pulse",
+          "name": "Mercy Loop",
+          "description": "Special casts release a burst of healing.",
+          "key": "heal_burst",
+          "magnitude": 17.34,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "heal",
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 1.19,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 17.08,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        },
+        {
+          "definitionId": "effect-dodge-ward",
+          "name": "Aegis Step",
+          "family": "defensive_proc",
+          "trigger": "on_dodge",
+          "payload": "shield_pulse",
+          "magnitude": 8.35,
+          "tags": [
+            "support",
+            "mobility"
+          ],
+          "appliedReactionTags": [],
+          "key": "shield_pulse"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Echoes [rare]",
+        "+2.5 strength",
+        "+2.0 intelligence",
+        "Mercy Loop: Special casts release a burst of healing. (17)",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (1)",
+        "Radiant Spill: on_special_cast -> heal_pulse (17)",
+        "Aegis Step: on_dodge -> shield_pulse (8)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-944841029",
+      "seed": 944841029,
+      "slot": "chest",
+      "rarity": "common",
+      "baseId": "chest-bastion",
+      "name": "Bastion Plate of Tempests",
+      "stats": {
+        "strength": 2.27,
+        "intelligence": 1.85
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 28.48,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 17.74,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Bastion Plate of Tempests [common]",
+        "+2.3 strength",
+        "+1.9 intelligence",
+        "Twin Sigil: Special casts have a chance to echo once. (28)",
+        "Radiant Spill: on_special_cast -> heal_pulse (18)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-347423220",
+      "seed": 347423220,
+      "slot": "boots",
+      "rarity": "common",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Tides",
+      "stats": {
+        "dexterity": 2.67,
+        "intelligence": 1.41
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 18.33,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 13.09,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Tides [common]",
+        "+2.7 dexterity",
+        "+1.4 intelligence",
+        "Ashwake: Kills leave behind elemental ground zones. (18)",
+        "Ember Wake: on_kill -> zone (13)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-665695251",
+      "seed": 665695251,
+      "slot": "weapon",
+      "rarity": "epic",
+      "baseId": "weapon-sword-vanguard",
+      "name": "Fire Vanguard Sword",
+      "family": "sword",
+      "primaryElement": "fire",
+      "stats": {
+        "strength": 3.45,
+        "dexterity": 4.57
+      },
+      "attackProfile": {
+        "id": "attack-sword-arc",
+        "name": "Arc Slash",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "cleave"
+        ],
+        "baseDamage": 24.65,
+        "cadenceSeconds": 0.85,
+        "range": 3.3,
+        "element": "fire",
+        "chargeGain": 0.45
+      },
+      "special": {
+        "id": "special-sword-shock-dash",
+        "name": "Storm Lunge",
+        "description": "Dash through enemies and apply a shock mark.",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "mobility",
+          "lightning",
+          "chain"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 37.7,
+        "element": "lightning",
+        "appliedReactionTags": [
+          "shock_mark"
+        ],
+        "detonatorTags": [],
+        "range": 5.5
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 15.88,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 26.64,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 15.76,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Fire Vanguard Sword [epic]",
+        "Auto: Arc Slash (fire, 25 dmg)",
+        "Special: Storm Lunge (lightning, cost 1)",
+        "+3.5 strength",
+        "+4.6 dexterity",
+        "Ashwake: Kills leave behind elemental ground zones. (16)",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (27)",
+        "Ember Wake: on_kill -> zone (16)"
+      ],
+      "value": 131
+    },
+    {
+      "id": "item-654735868",
+      "seed": 654735868,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-wand-glimmer",
+      "name": "Lightning Glimmer Wand",
+      "family": "wand",
+      "primaryElement": "lightning",
+      "stats": {
+        "intelligence": 2.68,
+        "dexterity": 1.53
+      },
+      "attackProfile": {
+        "id": "attack-wand-bolt",
+        "name": "Spark Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "rapid"
+        ],
+        "baseDamage": 11.2,
+        "cadenceSeconds": 0.5,
+        "range": 8.8,
+        "element": "lightning",
+        "chargeGain": 0.3
+      },
+      "special": {
+        "id": "special-wand-frost-orb",
+        "name": "Frost Coil",
+        "description": "Launch an orb that applies frost mark.",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "ice"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 23.52,
+        "element": "ice",
+        "appliedReactionTags": [
+          "frost_mark"
+        ],
+        "detonatorTags": [],
+        "range": 9
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 10.36,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.74,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Lightning Glimmer Wand [magic]",
+        "Auto: Spark Bolt (lightning, 11 dmg)",
+        "Special: Frost Coil (ice, cost 1)",
+        "+2.7 intelligence",
+        "+1.5 dexterity",
+        "Ward Bloom: Dodging emits a protective shield pulse. (10)",
+        "Storm Relay: on_hit -> chain (3)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-653930445",
+      "seed": 653930445,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-staff-oracle",
+      "name": "Lightning Oracle Staff",
+      "family": "staff",
+      "primaryElement": "lightning",
+      "stats": {
+        "intelligence": 9.03,
+        "dexterity": 2.11
+      },
+      "attackProfile": {
+        "id": "attack-staff-bolt",
+        "name": "Arc Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "chain"
+        ],
+        "baseDamage": 16.25,
+        "cadenceSeconds": 0.95,
+        "range": 8.2,
+        "element": "lightning",
+        "chargeGain": 0.5
+      },
+      "special": {
+        "id": "special-staff-heal-seed",
+        "name": "Verdant Halo",
+        "description": "Seed allies with healing energy and mark enemies for restorative bursts.",
+        "payload": "heal_pulse",
+        "tags": [
+          "spell",
+          "heal",
+          "zone",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3.5,
+        "baseDamage": 15,
+        "element": "ice",
+        "appliedReactionTags": [
+          "heal_seed"
+        ],
+        "detonatorTags": [],
+        "healAmount": 18,
+        "range": 7
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 17.54,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.53,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.29,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Lightning Oracle Staff [rare]",
+        "Auto: Arc Bolt (lightning, 16 dmg)",
+        "Special: Verdant Halo (ice, cost 1)",
+        "+9.0 intelligence",
+        "+2.1 dexterity",
+        "Ashwake: Kills leave behind elemental ground zones. (18)",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (2)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-632217054",
+      "seed": 632217054,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-dagger-phantom",
+      "name": "Poison Phantom Dagger",
+      "family": "dagger",
+      "primaryElement": "poison",
+      "stats": {
+        "dexterity": 4.68,
+        "strength": 0.93
+      },
+      "attackProfile": {
+        "id": "attack-dagger-sting",
+        "name": "Twin Sting",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "mobility"
+        ],
+        "baseDamage": 12.32,
+        "cadenceSeconds": 0.42,
+        "range": 2.6,
+        "element": "poison",
+        "chargeGain": 0.28
+      },
+      "special": {
+        "id": "special-dagger-shadow-needle",
+        "name": "Needle Rush",
+        "description": "Strike rapidly and apply venom mark.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "poison"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 2.5,
+        "baseDamage": 21.28,
+        "element": "poison",
+        "appliedReactionTags": [
+          "venom_mark"
+        ],
+        "detonatorTags": [],
+        "range": 5.8
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.15,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 13.44,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Poison Phantom Dagger [magic]",
+        "Auto: Twin Sting (poison, 12 dmg)",
+        "Special: Needle Rush (poison, cost 1)",
+        "+4.7 dexterity",
+        "+0.9 strength",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Venom Siphon: on_hit -> projectile (13)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-100499968",
+      "seed": 100499968,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-axe-ravager",
+      "name": "Physical Ravager Axe",
+      "family": "axe",
+      "primaryElement": "physical",
+      "stats": {
+        "strength": 9.86,
+        "dexterity": 1.78
+      },
+      "attackProfile": {
+        "id": "attack-axe-cleave",
+        "name": "Rend Cleave",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "heavy",
+          "cleave"
+        ],
+        "baseDamage": 27.5,
+        "cadenceSeconds": 1.2,
+        "range": 3.6,
+        "element": "physical",
+        "chargeGain": 0.55
+      },
+      "special": {
+        "id": "special-axe-magma-slam",
+        "name": "Magma Splitter",
+        "description": "A heavy slam that detonates burn marks into a magma burst.",
+        "payload": "slam",
+        "tags": [
+          "melee",
+          "heavy",
+          "fire",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 4,
+        "baseDamage": 50,
+        "element": "fire",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "burn_mark"
+        ],
+        "range": 4.2
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-chain-lightning",
+          "name": "Tempest Relay",
+          "description": "Lightning-tagged actions bounce extra arcs.",
+          "key": "chain_lightning",
+          "magnitude": 2.97,
+          "trigger": "on_hit",
+          "targetTags": [
+            "lightning",
+            "chain"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 21.9,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.77,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Physical Ravager Axe [rare]",
+        "Auto: Rend Cleave (physical, 28 dmg)",
+        "Special: Magma Splitter (fire, cost 1)",
+        "+9.9 strength",
+        "+1.8 dexterity",
+        "Tempest Relay: Lightning-tagged actions bounce extra arcs. (3)",
+        "Twin Sigil: Special casts have a chance to echo once. (22)",
+        "Storm Relay: on_hit -> chain (3)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-89542639",
+      "seed": 89542639,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-wand-glimmer",
+      "name": "Ice Glimmer Wand",
+      "family": "wand",
+      "primaryElement": "ice",
+      "stats": {
+        "intelligence": 7.94,
+        "dexterity": 4.02
+      },
+      "attackProfile": {
+        "id": "attack-wand-bolt",
+        "name": "Spark Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "rapid"
+        ],
+        "baseDamage": 12.5,
+        "cadenceSeconds": 0.5,
+        "range": 8.8,
+        "element": "ice",
+        "chargeGain": 0.3
+      },
+      "special": {
+        "id": "special-wand-frost-orb",
+        "name": "Frost Coil",
+        "description": "Launch an orb that applies frost mark.",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "ice"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 26.25,
+        "element": "ice",
+        "appliedReactionTags": [
+          "frost_mark"
+        ],
+        "detonatorTags": [],
+        "range": 9
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 16.79,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        },
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.3,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 16.37,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Ice Glimmer Wand [rare]",
+        "Auto: Spark Bolt (ice, 13 dmg)",
+        "Special: Frost Coil (ice, cost 1)",
+        "+7.9 intelligence",
+        "+4.0 dexterity",
+        "Ashwake: Kills leave behind elemental ground zones. (17)",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Radiant Spill: on_special_cast -> heal_pulse (16)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-78256606",
+      "seed": 78256606,
+      "slot": "weapon",
+      "rarity": "common",
+      "baseId": "weapon-wand-glimmer",
+      "name": "Ice Glimmer Wand",
+      "family": "wand",
+      "primaryElement": "ice",
+      "stats": {
+        "intelligence": 5.41,
+        "dexterity": 1.79
+      },
+      "attackProfile": {
+        "id": "attack-wand-bolt",
+        "name": "Spark Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "rapid"
+        ],
+        "baseDamage": 10,
+        "cadenceSeconds": 0.5,
+        "range": 8.8,
+        "element": "ice",
+        "chargeGain": 0.3
+      },
+      "special": {
+        "id": "special-wand-frost-orb",
+        "name": "Frost Coil",
+        "description": "Launch an orb that applies frost mark.",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "ice"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 21,
+        "element": "ice",
+        "appliedReactionTags": [
+          "frost_mark"
+        ],
+        "detonatorTags": [],
+        "range": 9
+      },
+      "modifiers": [],
+      "effects": [],
+      "tooltip": [
+        "Ice Glimmer Wand [common]",
+        "Auto: Spark Bolt (ice, 10 dmg)",
+        "Special: Frost Coil (ice, cost 1)",
+        "+5.4 intelligence",
+        "+1.8 dexterity"
+      ],
+      "value": 50
+    },
+    {
+      "id": "item-134147021",
+      "seed": 134147021,
+      "slot": "weapon",
+      "rarity": "common",
+      "baseId": "weapon-axe-ravager",
+      "name": "Ice Ravager Axe",
+      "family": "axe",
+      "primaryElement": "ice",
+      "stats": {
+        "strength": 4.75,
+        "dexterity": 0.39
+      },
+      "attackProfile": {
+        "id": "attack-axe-cleave",
+        "name": "Rend Cleave",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "heavy",
+          "cleave"
+        ],
+        "baseDamage": 22,
+        "cadenceSeconds": 1.2,
+        "range": 3.6,
+        "element": "ice",
+        "chargeGain": 0.55
+      },
+      "special": {
+        "id": "special-axe-frost-breaker",
+        "name": "Shatterfall",
+        "description": "A crushing blow that detonates frost marks.",
+        "payload": "slam",
+        "tags": [
+          "melee",
+          "heavy",
+          "ice",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 4,
+        "baseDamage": 38,
+        "element": "ice",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "frost_mark"
+        ],
+        "range": 4
+      },
+      "modifiers": [],
+      "effects": [],
+      "tooltip": [
+        "Ice Ravager Axe [common]",
+        "Auto: Rend Cleave (ice, 22 dmg)",
+        "Special: Shatterfall (ice, cost 1)",
+        "+4.8 strength",
+        "+0.4 dexterity"
+      ],
+      "value": 50
+    },
+    {
+      "id": "item-1392336383",
+      "seed": 1392336383,
+      "slot": "weapon",
+      "rarity": "magic",
+      "baseId": "weapon-wand-glimmer",
+      "name": "Ice Glimmer Wand",
+      "family": "wand",
+      "primaryElement": "ice",
+      "stats": {
+        "intelligence": 2.45,
+        "dexterity": 3.48
+      },
+      "attackProfile": {
+        "id": "attack-wand-bolt",
+        "name": "Spark Bolt",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "rapid"
+        ],
+        "baseDamage": 11.2,
+        "cadenceSeconds": 0.5,
+        "range": 8.8,
+        "element": "ice",
+        "chargeGain": 0.3
+      },
+      "special": {
+        "id": "special-wand-frost-orb",
+        "name": "Frost Coil",
+        "description": "Launch an orb that applies frost mark.",
+        "payload": "projectile",
+        "tags": [
+          "spell",
+          "projectile",
+          "ice"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 23.52,
+        "element": "ice",
+        "appliedReactionTags": [
+          "frost_mark"
+        ],
+        "detonatorTags": [],
+        "range": 9
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 13.81,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 8.4,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Ice Glimmer Wand [magic]",
+        "Auto: Spark Bolt (ice, 11 dmg)",
+        "Special: Frost Coil (ice, cost 1)",
+        "+2.5 intelligence",
+        "+3.5 dexterity",
+        "Ward Bloom: Dodging emits a protective shield pulse. (14)",
+        "Venom Siphon: on_hit -> projectile (8)"
+      ],
+      "value": 94
+    },
+    {
+      "id": "item-1246188581",
+      "seed": 1246188581,
+      "slot": "ring_b",
+      "rarity": "magic",
+      "baseId": "ring-venom",
+      "name": "Venom Ring of Mercy",
+      "stats": {
+        "dexterity": 1.4,
+        "strength": 0.39
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-heal-pulse",
+          "name": "Mercy Loop",
+          "description": "Special casts release a burst of healing.",
+          "key": "heal_burst",
+          "magnitude": 8.75,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "heal",
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.13,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        },
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 13.37,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Venom Ring of Mercy [magic]",
+        "+1.4 dexterity",
+        "+0.4 strength",
+        "Mercy Loop: Special casts release a burst of healing. (9)",
+        "Storm Relay: on_hit -> chain (1)",
+        "Ember Wake: on_kill -> zone (13)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-1246212463",
+      "seed": 1246212463,
+      "slot": "weapon",
+      "rarity": "rare",
+      "baseId": "weapon-axe-ravager",
+      "name": "Physical Ravager Axe",
+      "family": "axe",
+      "primaryElement": "physical",
+      "stats": {
+        "strength": 10.03,
+        "dexterity": 1.88
+      },
+      "attackProfile": {
+        "id": "attack-axe-cleave",
+        "name": "Rend Cleave",
+        "payload": "arc",
+        "tags": [
+          "melee",
+          "heavy",
+          "cleave"
+        ],
+        "baseDamage": 27.5,
+        "cadenceSeconds": 1.2,
+        "range": 3.6,
+        "element": "physical",
+        "chargeGain": 0.55
+      },
+      "special": {
+        "id": "special-axe-magma-slam",
+        "name": "Magma Splitter",
+        "description": "A heavy slam that detonates burn marks into a magma burst.",
+        "payload": "slam",
+        "tags": [
+          "melee",
+          "heavy",
+          "fire",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 4,
+        "baseDamage": 50,
+        "element": "fire",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "burn_mark"
+        ],
+        "range": 4.2
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 22.09,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 25.95,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-heal-burst",
+          "name": "Radiant Spill",
+          "family": "recovery_proc",
+          "trigger": "on_special_cast",
+          "payload": "heal_pulse",
+          "magnitude": 17.58,
+          "tags": [
+            "heal",
+            "burst"
+          ],
+          "appliedReactionTags": [
+            "heal_seed"
+          ],
+          "key": "heal_burst"
+        }
+      ],
+      "tooltip": [
+        "Physical Ravager Axe [rare]",
+        "Auto: Rend Cleave (physical, 28 dmg)",
+        "Special: Magma Splitter (fire, cost 1)",
+        "+10.0 strength",
+        "+1.9 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (22)",
+        "Twin Sigil: Special casts have a chance to echo once. (26)",
+        "Radiant Spill: on_special_cast -> heal_pulse (18)"
+      ],
+      "value": 121
+    },
+    {
+      "id": "item-1246459086",
+      "seed": 1246459086,
+      "slot": "ring_a",
+      "rarity": "magic",
+      "baseId": "ring-storm",
+      "name": "Storm Ring of Mercy",
+      "stats": {
+        "intelligence": 1.42,
+        "dexterity": 1.76
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 21.64,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 6.18,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.69,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Storm Ring of Mercy [magic]",
+        "+1.4 intelligence",
+        "+1.8 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (22)",
+        "Venom Siphon: on_hit -> projectile (6)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-1245967915",
+      "seed": 1245967915,
+      "slot": "helm",
+      "rarity": "common",
+      "baseId": "helm-seer",
+      "name": "Seer Helm of Tempests",
+      "stats": {
+        "intelligence": 1.87,
+        "dexterity": 1.84
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 23.33,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.51,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Seer Helm of Tempests [common]",
+        "+1.9 intelligence",
+        "+1.8 dexterity",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (23)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-1246690912",
+      "seed": 1246690912,
+      "slot": "weapon",
+      "rarity": "epic",
+      "baseId": "weapon-fist-titan",
+      "name": "Fire Titan Fists",
+      "family": "fist",
+      "primaryElement": "fire",
+      "stats": {
+        "strength": 2.31,
+        "dexterity": 3.93
+      },
+      "attackProfile": {
+        "id": "attack-fist-flurry",
+        "name": "Pulse Jab",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "heal"
+        ],
+        "baseDamage": 17.4,
+        "cadenceSeconds": 0.46,
+        "range": 2.4,
+        "element": "fire",
+        "chargeGain": 0.34
+      },
+      "special": {
+        "id": "special-fist-healing-strike",
+        "name": "Pulse Driver",
+        "description": "Unload a flurry that detonates heal seed into a healing nova.",
+        "payload": "chain",
+        "tags": [
+          "melee",
+          "rapid",
+          "heal",
+          "burst"
+        ],
+        "chargeCost": 1,
+        "cooldownSeconds": 3,
+        "baseDamage": 36.25,
+        "element": "fire",
+        "appliedReactionTags": [],
+        "detonatorTags": [
+          "heal_seed"
+        ],
+        "healAmount": 22,
+        "range": 4
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 16.98,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-heal-pulse",
+          "name": "Mercy Loop",
+          "description": "Special casts release a burst of healing.",
+          "key": "heal_burst",
+          "magnitude": 9.3,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "heal",
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 8.33,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Fire Titan Fists [epic]",
+        "Auto: Pulse Jab (fire, 17 dmg)",
+        "Special: Pulse Driver (fire, cost 1)",
+        "+2.3 strength",
+        "+3.9 dexterity",
+        "Twin Sigil: Special casts have a chance to echo once. (17)",
+        "Mercy Loop: Special casts release a burst of healing. (9)",
+        "Ember Wake: on_kill -> zone (8)"
+      ],
+      "value": 131
+    },
+    {
+      "id": "item-1246009522",
+      "seed": 1246009522,
+      "slot": "ring_b",
+      "rarity": "common",
+      "baseId": "ring-venom",
+      "name": "Venom Ring of Mercy",
+      "stats": {
+        "dexterity": 2.89,
+        "strength": 0.12
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-zone",
+          "name": "Ashwake",
+          "description": "Kills leave behind elemental ground zones.",
+          "key": "element_zone",
+          "magnitude": 18.57,
+          "trigger": "on_kill",
+          "targetTags": [
+            "fire",
+            "ice",
+            "poison"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.27,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Venom Ring of Mercy [common]",
+        "+2.9 dexterity",
+        "+0.1 strength",
+        "Ashwake: Kills leave behind elemental ground zones. (19)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 62
+    },
+    {
+      "id": "item-2398269149",
+      "seed": -1896698147,
+      "slot": "boots",
+      "rarity": "epic",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Mercy",
+      "stats": {
+        "dexterity": 3.35,
+        "intelligence": 0.12
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 25.54,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-status-consume",
+          "name": "Catalyst Maw",
+          "description": "Detonators consume extra status for burst damage.",
+          "key": "consume_status",
+          "magnitude": 22.46,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 8.55,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        },
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 8.31,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Mercy [epic]",
+        "+3.4 dexterity",
+        "+0.1 intelligence",
+        "Twin Sigil: Special casts have a chance to echo once. (26)",
+        "Catalyst Maw: Detonators consume extra status for burst damage. (22)",
+        "Venom Siphon: on_hit -> projectile (9)",
+        "Ember Wake: on_kill -> zone (8)"
+      ],
+      "value": 105
+    },
+    {
+      "id": "item-707401873",
+      "seed": 707401873,
+      "slot": "ring_b",
+      "rarity": "magic",
+      "baseId": "ring-venom",
+      "name": "Venom Ring of Tides",
+      "stats": {
+        "dexterity": 1.41,
+        "strength": 0.55
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-heal-pulse",
+          "name": "Mercy Loop",
+          "description": "Special casts release a burst of healing.",
+          "key": "heal_burst",
+          "magnitude": 12.61,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "heal",
+            "burst"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 14.09,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 2.04,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Venom Ring of Tides [magic]",
+        "+1.4 dexterity",
+        "+0.6 strength",
+        "Mercy Loop: Special casts release a burst of healing. (13)",
+        "Ember Wake: on_kill -> zone (14)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 81
+    },
+    {
+      "id": "item-707537482",
+      "seed": 707537482,
+      "slot": "boots",
+      "rarity": "rare",
+      "baseId": "boots-veil",
+      "name": "Veil Boots of Echoes",
+      "stats": {
+        "dexterity": 4.01,
+        "intelligence": 2.49
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-echo-special",
+          "name": "Twin Sigil",
+          "description": "Special casts have a chance to echo once.",
+          "key": "double_cast",
+          "magnitude": 30.68,
+          "trigger": "on_special_cast",
+          "targetTags": [
+            "burst",
+            "spell"
+          ],
+          "appliesToSpecial": true,
+          "appliesToAttack": false
+        },
+        {
+          "definitionId": "support-shield-pulse",
+          "name": "Ward Bloom",
+          "description": "Dodging emits a protective shield pulse.",
+          "key": "shield_pulse",
+          "magnitude": 10.79,
+          "trigger": "on_dodge",
+          "targetTags": [
+            "mobility",
+            "support"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": false
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 8.42,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-poison-orb",
+          "name": "Venom Siphon",
+          "family": "passive_proc",
+          "trigger": "on_hit",
+          "payload": "projectile",
+          "magnitude": 13.75,
+          "tags": [
+            "poison",
+            "projectile"
+          ],
+          "appliedReactionTags": [
+            "venom_mark"
+          ],
+          "element": "poison",
+          "key": "spell_on_hit"
+        }
+      ],
+      "tooltip": [
+        "Veil Boots of Echoes [rare]",
+        "+4.0 dexterity",
+        "+2.5 intelligence",
+        "Twin Sigil: Special casts have a chance to echo once. (31)",
+        "Ward Bloom: Dodging emits a protective shield pulse. (11)",
+        "Ember Wake: on_kill -> zone (8)",
+        "Venom Siphon: on_hit -> projectile (14)"
+      ],
+      "value": 98
+    },
+    {
+      "id": "item-707264128",
+      "seed": 707264128,
+      "slot": "ring_a",
+      "rarity": "magic",
+      "baseId": "ring-storm",
+      "name": "Storm Ring of Mercy",
+      "stats": {
+        "intelligence": 3.34,
+        "dexterity": 2.07
+      },
+      "modifiers": [
+        {
+          "definitionId": "support-multi-hit",
+          "name": "Fracture Echo",
+          "description": "Your matching attack repeats additional hit pulses.",
+          "key": "multi_hit",
+          "magnitude": 1.03,
+          "trigger": "on_hit",
+          "targetTags": [
+            "melee",
+            "rapid"
+          ],
+          "appliesToSpecial": false,
+          "appliesToAttack": true
+        }
+      ],
+      "effects": [
+        {
+          "definitionId": "effect-fire-zone",
+          "name": "Ember Wake",
+          "family": "passive_proc",
+          "trigger": "on_kill",
+          "payload": "zone",
+          "magnitude": 10.17,
+          "tags": [
+            "fire",
+            "zone"
+          ],
+          "appliedReactionTags": [],
+          "element": "fire",
+          "key": "element_zone"
+        },
+        {
+          "definitionId": "effect-shock-chain",
+          "name": "Storm Relay",
+          "family": "support_modifier",
+          "trigger": "on_hit",
+          "payload": "chain",
+          "magnitude": 1.55,
+          "tags": [
+            "lightning",
+            "chain"
+          ],
+          "appliedReactionTags": [
+            "shock_mark"
+          ],
+          "element": "lightning",
+          "key": "chain_lightning"
+        }
+      ],
+      "tooltip": [
+        "Storm Ring of Mercy [magic]",
+        "+3.3 intelligence",
+        "+2.1 dexterity",
+        "Fracture Echo: Your matching attack repeats additional hit pulses. (1)",
+        "Ember Wake: on_kill -> zone (10)",
+        "Storm Relay: on_hit -> chain (2)"
+      ],
+      "value": 81
+    }
+  ],
+  "equipped": {
+    "weapon": "item-2450803485",
+    "helm": "item-102170818",
+    "chest": "item-4101123451",
+    "boots": "item-3342933576",
+    "ring_a": "item-3595571033",
+    "ring_b": "item-699396262",
+    "amulet": "item-103919604"
+  },
+  "lastSpawnPointId": "spawn-refuge"
+}

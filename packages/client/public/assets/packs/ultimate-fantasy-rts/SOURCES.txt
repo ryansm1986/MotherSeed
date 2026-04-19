@@ -4,7 +4,7 @@ Provider: google-drive-folder
 License: CC0 1.0
 Preferred runtime format: glTF
 Raw source directory: assets/raw/ultimate-fantasy-rts
-Staged runtime files: 102
+Staged runtime files: 0
 
 home: https://quaternius.com/packs/ultimatefantasyrts.html
 download: https://drive.google.com/drive/folders/1h7sztlZyavWla-JDk3jp6KiWDdMh08yd?usp=sharing

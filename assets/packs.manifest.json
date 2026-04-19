@@ -171,6 +171,46 @@
           "url": "https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C?usp=sharing"
         }
       ]
+    },
+    {
+      "id": "kenney-castle-kit",
+      "name": "Castle Kit",
+      "category": "fortifications",
+      "provider": "direct-zip",
+      "license": "CC0 1.0",
+      "preferredRuntimeFormat": "GLB",
+      "rawDir": "assets/raw/kenney-castle-kit",
+      "publishDir": "kenney-castle-kit",
+      "runtimeExtensions": [
+        ".glb",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".txt"
+      ],
+      "providerConfig": {
+        "url": "https://www.kenney.nl/media/pages/assets/castle-kit/5e344a4444-1711543616/kenney_castle-kit.zip",
+        "archiveName": "kenney_castle-kit.zip"
+      },
+      "starterUse": [
+        "castle walls",
+        "towers",
+        "gates",
+        "trees",
+        "rocks",
+        "siege props"
+      ],
+      "notes": "Primary modular fortress kit for rebuilding the overworld citadel with asset-driven walls, towers and gate pieces instead of placeholder geometry.",
+      "sources": [
+        {
+          "kind": "home",
+          "url": "https://www.kenney.nl/assets/castle-kit"
+        },
+        {
+          "kind": "download",
+          "url": "https://www.kenney.nl/media/pages/assets/castle-kit/5e344a4444-1711543616/kenney_castle-kit.zip"
+        }
+      ]
     }
   ]
 }

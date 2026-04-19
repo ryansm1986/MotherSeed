@@ -1,4 +1,4 @@
-import type { GeneratedItemInstance, SaveProfile } from "@motherseed/shared";
+import type { GeneratedItemInstance, ItemSlotType, SaveProfile } from "@motherseed/shared";
 
 export type AppScreen = "title" | "connecting" | "playing" | "paused";
 export type PauseTab = "menu" | "controls";
@@ -8,11 +8,18 @@ export type ClientSettings = {
   invertCameraY: boolean;
 };
 
+export type InventorySelection =
+  | { kind: "backpack"; itemId: string }
+  | { kind: "equipment"; slot: ItemSlotType };
+
 export type InventoryContextMenuState = {
-  itemId: string;
+  selection: InventorySelection;
   x: number;
   y: number;
 };
+
+export type InventoryFilter = "all" | "weapon" | "armor" | "jewelry";
+export type InventorySort = "recent" | "rarity" | "slot" | "name";
 
 export type RemotePlayerView = {
   id: string;
@@ -21,6 +28,7 @@ export type RemotePlayerView = {
   color: string;
   x: number;
   z: number;
+  y: number;
   hp: number;
   maxHp: number;
   charge: number;
@@ -108,5 +116,8 @@ export type UiState = {
   pauseTab: PauseTab;
   settings: ClientSettings;
   inventoryOpen: boolean;
+  inventorySelection: InventorySelection | null;
   inventoryContextMenu: InventoryContextMenuState | null;
+  inventoryFilter: InventoryFilter;
+  inventorySort: InventorySort;
 };

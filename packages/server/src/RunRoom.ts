@@ -54,6 +54,7 @@ import {
 } from "@motherseed/shared";
 import { EnemyState, LootState, PlayerState, RunState } from "./schema.js";
 import { ProfileRepository } from "./profileRepository.js";
+import { markRoomCreated, markRoomDisposed, markRoomSnapshot, markSimulation, recordServerError } from "./serverStatus.js";
 
 type RuntimePlayer = {
   profile: SaveProfile;
@@ -61,6 +62,9 @@ type RuntimePlayer = {
   attackTimer: number;
   specialTimer: number;
   dodgeTimer: number;
+  jumpCooldown: number;
+  y: number;
+  verticalVelocity: number;
   shield: number;
   charge: RuntimeChargeState;
 };
@@ -135,6 +139,9 @@ const WORLD_MAX_Z = Math.max(...overworldRegions.map((region) => region.maxZ)) +
 const PICKUP_RADIUS = 2.25;
 const PLAYER_COLLIDER_RADIUS = 0.68;
 const DODGE_IFRAME_THRESHOLD = 0.34;
+const JUMP_INITIAL_VELOCITY = 6.2;
+const JUMP_GRAVITY = 18;
+const JUMP_COOLDOWN_SECONDS = 0.12;
 
 const ENEMY_ATTACKS = {
   scoutBolt: {
@@ -259,6 +266,7 @@ export class RunRoom extends Room<RunState> {
     this.state.objective = "Leave refuge and clear goblin camps.";
     this.state.encounterIntensity = 0.15;
     this.state.bossPhase = 1;
+    markRoomCreated(this.state.runId, this.state.roomLabel);
     this.initializeOverworld();
 
     this.onMessage(MESSAGE_INPUT, (client, message: ClientInputMessage) => {
@@ -273,6 +281,15 @@ export class RunRoom extends Room<RunState> {
         const state = this.state.players.get(client.sessionId);
         if (state) {
           this.setPlayerAnimation(state, AnimationState.Dodge, 0.32);
+        }
+      }
+      if (message.jump && runtime.jumpCooldown <= 0 && runtime.y <= 0.001 && runtime.dodgeTimer <= 0) {
+        runtime.verticalVelocity = JUMP_INITIAL_VELOCITY;
+        runtime.jumpCooldown = JUMP_COOLDOWN_SECONDS;
+        const state = this.state.players.get(client.sessionId);
+        if (state) {
+          const airTime = (2 * JUMP_INITIAL_VELOCITY) / JUMP_GRAVITY;
+          this.setPlayerAnimation(state, AnimationState.Jump, airTime);
         }
       }
     });
@@ -305,7 +322,20 @@ export class RunRoom extends Room<RunState> {
     });
 
     this.setSimulationInterval((deltaMs) => {
-      this.update(deltaMs / 1000);
+      try {
+        this.update(deltaMs / 1000);
+        markSimulation({
+          runId: this.state.runId,
+          roomLabel: this.state.roomLabel,
+          activePlayers: this.state.players.size,
+          activeEnemies: this.state.enemies.size,
+          activeLoot: this.state.loot.size,
+          deltaMs,
+        });
+      } catch (error) {
+        recordServerError("room.update", error);
+        console.error("RunRoom update failed", error);
+      }
     }, 50);
   }
 
@@ -347,25 +377,34 @@ export class RunRoom extends Room<RunState> {
         aimX: 0,
         aimZ: -1,
         dodge: false,
+        jump: false,
         interact: false,
       },
       attackTimer: 0,
       specialTimer: 0,
       dodgeTimer: 0,
+      jumpCooldown: 0,
+      y: 0,
+      verticalVelocity: 0,
       shield: 0,
       charge: { current: 1, max: 3 },
     });
-    client.send("profile", profile);
+    markRoomSnapshot(this.state.runId, this.state.roomLabel, this.state.players.size, this.state.enemies.size, this.state.loot.size);
     this.pushEvent(`${state.name} enters ${this.state.mapLabel}.`);
   }
 
   public async onLeave(client: Client): Promise<void> {
     const runtime = this.runtimePlayers.get(client.sessionId);
+    this.runtimePlayers.delete(client.sessionId);
+    this.state.players.delete(client.sessionId);
+    markRoomSnapshot(this.state.runId, this.state.roomLabel, this.state.players.size, this.state.enemies.size, this.state.loot.size);
     if (runtime) {
       await this.profileRepository.save(runtime.profile);
     }
-    this.runtimePlayers.delete(client.sessionId);
-    this.state.players.delete(client.sessionId);
+  }
+
+  public onDispose(): void {
+    markRoomDisposed(this.state.runId);
   }
 
   private initializeOverworld(): void {
@@ -524,11 +563,22 @@ export class RunRoom extends Room<RunState> {
       runtime.attackTimer = Math.max(0, runtime.attackTimer - deltaSeconds);
       runtime.specialTimer = Math.max(0, runtime.specialTimer - deltaSeconds);
       runtime.dodgeTimer = Math.max(0, runtime.dodgeTimer - deltaSeconds);
+      runtime.jumpCooldown = Math.max(0, runtime.jumpCooldown - deltaSeconds);
       state.specialCooldown = runtime.specialTimer;
       state.dodgeCooldown = runtime.dodgeTimer;
       state.shield = runtime.shield;
       state.animationTimer = Math.max(0, state.animationTimer - deltaSeconds);
-      if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0) {
+      const airborne = runtime.y > 0.001 || runtime.verticalVelocity > 0;
+      if (airborne) {
+        runtime.verticalVelocity -= JUMP_GRAVITY * deltaSeconds;
+        runtime.y += runtime.verticalVelocity * deltaSeconds;
+        if (runtime.y <= 0) {
+          runtime.y = 0;
+          runtime.verticalVelocity = 0;
+        }
+      }
+      state.y = runtime.y;
+      if (state.animationTimer <= 0 && runtime.dodgeTimer <= 0 && !airborne) {
         state.animationState = AnimationState.Idle;
       }
       this.movePlayer(state, runtime, deltaSeconds);

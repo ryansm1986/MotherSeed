@@ -2,6 +2,7 @@ export type InputSnapshot = {
   moveX: number;
   moveZ: number;
   dodge: boolean;
+  jump: boolean;
   interact: boolean;
   castSpecial: boolean;
 };
@@ -9,6 +10,7 @@ export type InputSnapshot = {
 export class InputController {
   private readonly pressed = new Set<string>();
   private dodgePressed = false;
+  private jumpPressed = false;
   private interactPressed = false;
   private castPressed = false;
   private inventoryTogglePressed = false;
@@ -19,7 +21,12 @@ export class InputController {
     window.addEventListener("keydown", (event) => {
       this.pressed.add(event.code);
       if (event.code === "Space") {
+        this.jumpPressed = true;
+        event.preventDefault();
+      }
+      if (event.code === "ControlLeft" || event.code === "ControlRight") {
         this.dodgePressed = true;
+        event.preventDefault();
       }
       if (event.code === "KeyE") {
         this.interactPressed = true;
@@ -66,12 +73,14 @@ export class InputController {
   public sample(gameplayEnabled: boolean): InputSnapshot {
     if (!gameplayEnabled) {
       this.dodgePressed = false;
+      this.jumpPressed = false;
       this.interactPressed = false;
       this.castPressed = false;
       return {
         moveX: 0,
         moveZ: 0,
         dodge: false,
+        jump: false,
         interact: false,
         castSpecial: false,
       };
@@ -82,10 +91,12 @@ export class InputController {
       moveX,
       moveZ,
       dodge: this.dodgePressed,
+      jump: this.jumpPressed,
       interact: this.interactPressed,
       castSpecial: this.castPressed,
     };
     this.dodgePressed = false;
+    this.jumpPressed = false;
     this.interactPressed = false;
     this.castPressed = false;
     return snapshot;

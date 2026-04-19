@@ -7,6 +7,7 @@ export class PlayerState extends Schema {
   @type("string") public color = "#7ec8ff";
   @type("number") public x = 0;
   @type("number") public z = 0;
+  @type("number") public y = 0;
   @type("number") public hp = 0;
   @type("number") public maxHp = 0;
   @type("number") public shield = 0;

@@ -24,28 +24,8 @@
       "url": "https://drive.google.com/drive/folders/1MIRQXLfTd21HMI5rwOb6Xy0rv0xv1m8b?usp=sharing"
     }
   ],
-  "status": "staged",
-  "runtimeFileCount": 19,
-  "runtimeFiles": [
-    "License.txt",
-    "Preview.jpg",
-    "Textures/Cleric_Staff_Texture.png",
-    "Textures/Cleric_Texture.png",
-    "Textures/Monk_Texture.png",
-    "Textures/Ranger_Bow_Texture.png",
-    "Textures/Ranger_Texture.png",
-    "Textures/Rogue_Dagger_Texture.png",
-    "Textures/Rogue_Texture.png",
-    "Textures/Warrior_Sword_Texture.png",
-    "Textures/Warrior_Texture.png",
-    "Textures/Wizard_Staff_Texture.png",
-    "Textures/Wizard_Texture.png",
-    "glTF/Cleric.gltf",
-    "glTF/Monk.gltf",
-    "glTF/Ranger.gltf",
-    "glTF/Rogue.gltf",
-    "glTF/Warrior.gltf",
-    "glTF/Wizard.gltf"
-  ],
-  "stagedAt": "2026-04-19T03:02:47.868Z"
+  "status": "missing-source",
+  "runtimeFileCount": 0,
+  "runtimeFiles": [],
+  "stagedAt": "2026-04-19T14:31:16.171Z"
 }

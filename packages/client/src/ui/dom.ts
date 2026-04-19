@@ -1,5 +1,5 @@
-import { BACKPACK_CAPACITY, GeneratedItemInstance, ItemSlotType, materializeLoadout, overworldRegions, SaveProfile, StatType, WeaponFamily } from "@motherseed/shared";
-import { InventoryContextMenuState, RoomStateView, UiState } from "../types";
+import { BACKPACK_CAPACITY, GeneratedItemInstance, ItemSlotType, materializeLoadout, overworldRegions, Rarity, SaveProfile, StatType, WeaponFamily } from "@motherseed/shared";
+import { InventoryContextMenuState, InventoryFilter, InventorySelection, InventorySort, RoomStateView, UiState } from "../types";
 
 export type DomRefs = {
   root: HTMLDivElement;
@@ -13,8 +13,17 @@ export type DomRefs = {
   eventFeed: HTMLDivElement;
   inventoryOverlay: HTMLDivElement;
   inventoryContextMenu: HTMLDivElement;
+  inventoryStatsPanel: HTMLDivElement;
   equipmentPanel: HTMLDivElement;
   backpackPanel: HTMLDivElement;
+  backpackGrid: HTMLDivElement;
+  backpackCount: HTMLSpanElement;
+  backpackFilter: HTMLSelectElement;
+  backpackSort: HTMLSelectElement;
+  inspectPanel: HTMLDivElement;
+  inspectTitle: HTMLHeadingElement;
+  inspectSubtitle: HTMLSpanElement;
+  inspectActions: HTMLDivElement;
   tooltip: HTMLPreElement;
   inventoryCloseButton: HTMLButtonElement;
   titleOverlay: HTMLDivElement;
@@ -29,6 +38,18 @@ export type DomRefs = {
   pauseQuitButton: HTMLButtonElement;
   invertCameraXToggle: HTMLInputElement;
   invertCameraYToggle: HTMLInputElement;
+};
+
+export type InventoryHandlers = {
+  onSelect: (selection: InventorySelection | null) => void;
+  onEquipItem: (item: GeneratedItemInstance) => void;
+  onUnequipSlot: (slot: ItemSlotType) => void;
+  onDropItem: (item: GeneratedItemInstance) => void;
+  onOpenContextMenu: (selection: InventorySelection, position: { x: number; y: number }) => void;
+  onCloseContextMenu: () => void;
+  onChangeFilter: (filter: InventoryFilter) => void;
+  onChangeSort: (sort: InventorySort) => void;
+  onClose: () => void;
 };
 
 const slotOrder: Array<{ slot: ItemSlotType; label: string }> = [
@@ -220,7 +241,8 @@ export function createShell(): DomRefs {
           <p><strong>Click enemy</strong> target enemy</p>
           <p><strong>Tab</strong> cycle target</p>
           <p><strong>WASD</strong> move</p>
-          <p><strong>Space</strong> dodge enemy telegraphs</p>
+          <p><strong>Space</strong> jump</p>
+          <p><strong>Ctrl</strong> dodge enemy telegraphs</p>
           <p><strong>F</strong> weapon special</p>
           <p><strong>E</strong> pick up loot</p>
           <p><strong>I</strong> inventory and equipment</p>
@@ -268,23 +290,68 @@ export function createShell(): DomRefs {
       </div>
       <div class="inventory-overlay screen-hidden">
         <div class="inventory-window">
-          <div class="inventory-window__header">
+          <header class="inventory-window__header">
             <div>
-              <h2>Inventory and Equipment</h2>
-              <p>Equip gear from the backpack. Click equipped slots to swap to another item in that slot.</p>
+              <p class="inventory-window__kicker">Loadout</p>
+              <h2>Inventory &amp; Equipment</h2>
+              <p class="inventory-window__hint">
+                <span><strong>Click</strong> equip</span>
+                <span><strong>Right-click</strong> options</span>
+                <span><strong>Del</strong> drop selected</span>
+                <span><strong>Esc</strong> or <strong>I</strong> close</span>
+              </p>
             </div>
-            <button class="menu-button inventory-close">Close</button>
-          </div>
+            <button type="button" class="menu-button inventory-close">Close</button>
+          </header>
           <div class="inventory-window__body">
-            <section class="panel equipment-panel"></section>
-            <section class="panel backpack-panel"></section>
-            <section class="panel tooltip-panel">
-              <h2>Inspect</h2>
-              <pre class="tooltip">Hover an equipped slot or backpack item to inspect its rolls and synergies.</pre>
+            <section class="panel equipment-panel">
+              <div class="panel-heading">
+                <h3>Equipment</h3>
+                <span class="panel-subtitle">Right-click a worn slot to unequip.</span>
+              </div>
+              <div class="paperdoll"></div>
+              <div class="build-summary inventory-stats-panel"></div>
+            </section>
+            <section class="panel backpack-panel">
+              <div class="panel-heading backpack-toolbar">
+                <div>
+                  <h3>Backpack <span class="backpack-count">0 / ${BACKPACK_CAPACITY}</span></h3>
+                  <span class="panel-subtitle">Click to equip. Right-click for more.</span>
+                </div>
+                <div class="backpack-controls">
+                  <label class="select-field">
+                    <span>Filter</span>
+                    <select class="backpack-filter">
+                      <option value="all">All</option>
+                      <option value="weapon">Weapons</option>
+                      <option value="armor">Armor</option>
+                      <option value="jewelry">Jewelry</option>
+                    </select>
+                  </label>
+                  <label class="select-field">
+                    <span>Sort</span>
+                    <select class="backpack-sort">
+                      <option value="recent">Recent</option>
+                      <option value="rarity">Rarity</option>
+                      <option value="slot">Slot</option>
+                      <option value="name">Name</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div class="backpack-grid" role="grid" aria-label="Backpack"></div>
+            </section>
+            <section class="panel tooltip-panel inspect-panel">
+              <div class="panel-heading">
+                <h3 class="inspect-title">Inspect</h3>
+                <span class="panel-subtitle inspect-subtitle">Select an item to see its rolls.</span>
+              </div>
+              <pre class="tooltip">Click a worn slot or a backpack item to inspect its rolls and synergies.</pre>
+              <div class="inspect-actions"></div>
             </section>
           </div>
         </div>
-        <div class="inventory-context-menu screen-hidden"></div>
+        <div class="inventory-context-menu screen-hidden" role="menu"></div>
       </div>
     </div>
   `;
@@ -300,8 +367,17 @@ export function createShell(): DomRefs {
     eventFeed: root.querySelector<HTMLDivElement>(".event-feed")!,
     inventoryOverlay: root.querySelector<HTMLDivElement>(".inventory-overlay")!,
     inventoryContextMenu: root.querySelector<HTMLDivElement>(".inventory-context-menu")!,
+    inventoryStatsPanel: root.querySelector<HTMLDivElement>(".inventory-stats-panel")!,
     equipmentPanel: root.querySelector<HTMLDivElement>(".equipment-panel")!,
     backpackPanel: root.querySelector<HTMLDivElement>(".backpack-panel")!,
+    backpackGrid: root.querySelector<HTMLDivElement>(".backpack-grid")!,
+    backpackCount: root.querySelector<HTMLSpanElement>(".backpack-count")!,
+    backpackFilter: root.querySelector<HTMLSelectElement>(".backpack-filter")!,
+    backpackSort: root.querySelector<HTMLSelectElement>(".backpack-sort")!,
+    inspectPanel: root.querySelector<HTMLDivElement>(".inspect-panel")!,
+    inspectTitle: root.querySelector<HTMLHeadingElement>(".inspect-title")!,
+    inspectSubtitle: root.querySelector<HTMLSpanElement>(".inspect-subtitle")!,
+    inspectActions: root.querySelector<HTMLDivElement>(".inspect-actions")!,
     tooltip: root.querySelector<HTMLPreElement>(".tooltip")!,
     inventoryCloseButton: root.querySelector<HTMLButtonElement>(".inventory-close")!,
     titleOverlay: root.querySelector<HTMLDivElement>(".title-overlay")!,
@@ -454,172 +530,498 @@ export function renderHud(
     room.events.length > 0 ? room.events.map((event) => `<p>${event.text}</p>`).join("") : "<p>No recent events.</p>";
 }
 
-export function renderInventory(
-  refs: DomRefs,
-  profile: SaveProfile | null,
-  open: boolean,
-  hoveredItem: GeneratedItemInstance | null,
-  contextMenu: InventoryContextMenuState | null,
-  onEquipItem: (item: GeneratedItemInstance) => void,
-  onUnequipSlot: (slot: ItemSlotType) => void,
-  onHoverItem: (item: GeneratedItemInstance | null) => void,
-  onOpenContextMenu: (item: GeneratedItemInstance, position: { x: number; y: number }) => void,
-  onContextAction: (action: "equip" | "drop", item: GeneratedItemInstance) => void,
-  onClose: () => void,
-): void {
-  setScreenVisibility(refs.inventoryOverlay, open);
-  setScreenVisibility(refs.inventoryContextMenu, false);
-  refs.inventoryContextMenu.innerHTML = "";
-  if (!profile) {
-    refs.equipmentPanel.innerHTML = "<h2>Equipment</h2><p>Connect to load your profile.</p>";
-    refs.backpackPanel.innerHTML = "<h2>Backpack</h2><p>No items available.</p>";
-    return;
-  }
+type InventoryRenderState = {
+  profile: SaveProfile | null;
+  inventoryById: Map<string, GeneratedItemInstance>;
+  backpackOrder: GeneratedItemInstance[];
+};
 
-  const loadout = materializeLoadout(profile);
-  const inventoryById = new Map(profile.inventory.map((item) => [item.id, item]));
-  const equippedById = new Set(Object.values(profile.equipped));
-  const backpackItems = profile.inventory.filter((item) => !equippedById.has(item.id));
-  const equipmentMarkup = slotOrder
-    .map(({ slot, label }) => {
-      const item = inventoryById.get(profile.equipped[slot]);
+const inventoryRenderState: InventoryRenderState = {
+  profile: null,
+  inventoryById: new Map(),
+  backpackOrder: [],
+};
+
+const paperdollLayout: Array<{ slot: ItemSlotType; label: string; cell: string }> = [
+  { slot: ItemSlotType.Helm, label: "Helm", cell: "helm" },
+  { slot: ItemSlotType.Amulet, label: "Amulet", cell: "amulet" },
+  { slot: ItemSlotType.Weapon, label: "Weapon", cell: "weapon" },
+  { slot: ItemSlotType.Chest, label: "Chest", cell: "chest" },
+  { slot: ItemSlotType.RingA, label: "Ring I", cell: "ring-a" },
+  { slot: ItemSlotType.RingB, label: "Ring II", cell: "ring-b" },
+  { slot: ItemSlotType.Boots, label: "Boots", cell: "boots" },
+];
+
+const slotFamily: Record<string, "weapon" | "armor" | "jewelry"> = {
+  [ItemSlotType.Weapon]: "weapon",
+  [ItemSlotType.Helm]: "armor",
+  [ItemSlotType.Chest]: "armor",
+  [ItemSlotType.Boots]: "armor",
+  [ItemSlotType.RingA]: "jewelry",
+  [ItemSlotType.RingB]: "jewelry",
+  [ItemSlotType.Amulet]: "jewelry",
+};
+
+const rarityWeight: Record<string, number> = {
+  [Rarity.Epic]: 4,
+  [Rarity.Rare]: 3,
+  [Rarity.Magic]: 2,
+  [Rarity.Common]: 1,
+};
+
+function slotFamilyOf(slot: ItemSlotType): "weapon" | "armor" | "jewelry" {
+  return slotFamily[slot] ?? "armor";
+}
+
+function isInteractiveInput(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target.isContentEditable;
+}
+
+function sortBackpack(items: GeneratedItemInstance[], sort: InventorySort): GeneratedItemInstance[] {
+  const ordered = [...items];
+  switch (sort) {
+    case "rarity":
+      ordered.sort((left, right) => {
+        const weightDelta = (rarityWeight[right.rarity] ?? 0) - (rarityWeight[left.rarity] ?? 0);
+        if (weightDelta !== 0) return weightDelta;
+        return left.name.localeCompare(right.name);
+      });
+      break;
+    case "slot":
+      ordered.sort((left, right) => {
+        if (left.slot !== right.slot) return left.slot.localeCompare(right.slot);
+        return (rarityWeight[right.rarity] ?? 0) - (rarityWeight[left.rarity] ?? 0);
+      });
+      break;
+    case "name":
+      ordered.sort((left, right) => left.name.localeCompare(right.name));
+      break;
+    case "recent":
+    default:
+      // Preserve insertion order from profile.inventory
+      break;
+  }
+  return ordered;
+}
+
+function filterBackpack(items: GeneratedItemInstance[], filter: InventoryFilter): GeneratedItemInstance[] {
+  if (filter === "all") return items;
+  return items.filter((item) => slotFamilyOf(item.slot) === filter);
+}
+
+function resolveSelectionItem(selection: InventorySelection | null): GeneratedItemInstance | null {
+  if (!selection) return null;
+  const profile = inventoryRenderState.profile;
+  if (!profile) return null;
+  if (selection.kind === "backpack") {
+    return inventoryRenderState.inventoryById.get(selection.itemId) ?? null;
+  }
+  const equippedId = profile.equipped[selection.slot];
+  return equippedId ? inventoryRenderState.inventoryById.get(equippedId) ?? null : null;
+}
+
+function clampMenuPosition(x: number, y: number): { x: number; y: number } {
+  const menuWidth = 168;
+  const menuHeight = 168;
+  return {
+    x: Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)),
+    y: Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)),
+  };
+}
+
+export function attachInventoryHandlers(refs: DomRefs, handlers: InventoryHandlers): void {
+  const resolveSelectionFromElement = (element: HTMLElement | null): InventorySelection | null => {
+    if (!element) return null;
+    const backpackButton = element.closest<HTMLElement>("[data-backpack-item-id]");
+    if (backpackButton) {
+      return { kind: "backpack", itemId: backpackButton.dataset.backpackItemId! };
+    }
+    const slotButton = element.closest<HTMLElement>("[data-equipment-slot]");
+    if (slotButton) {
+      return { kind: "equipment", slot: slotButton.dataset.equipmentSlot as ItemSlotType };
+    }
+    return null;
+  };
+
+  // Click on backpack item → equip, on equipment slot → unequip.
+  refs.inventoryOverlay.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    // Context menu actions
+    const actionButton = target.closest<HTMLElement>("[data-context-action]");
+    if (actionButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      const action = actionButton.dataset.contextAction;
+      const selectionEl = actionButton.closest<HTMLElement>("[data-selection-kind]");
+      const kind = selectionEl?.dataset.selectionKind;
+      const payload = selectionEl?.dataset.selectionPayload;
+      if (!action || !kind || !payload) return;
+      let selection: InventorySelection | null = null;
+      if (kind === "backpack") {
+        selection = { kind: "backpack", itemId: payload };
+      } else if (kind === "equipment") {
+        selection = { kind: "equipment", slot: payload as ItemSlotType };
+      }
+      if (!selection) return;
+      const resolved = resolveSelectionItem(selection);
+      if (action === "equip" && resolved) {
+        handlers.onEquipItem(resolved);
+      } else if (action === "drop" && resolved) {
+        handlers.onDropItem(resolved);
+      } else if (action === "unequip" && selection.kind === "equipment") {
+        handlers.onUnequipSlot(selection.slot);
+      }
+      handlers.onCloseContextMenu();
+      return;
+    }
+
+    // Inspect panel action buttons
+    const inspectAction = target.closest<HTMLElement>("[data-inspect-action]");
+    if (inspectAction) {
+      event.preventDefault();
+      event.stopPropagation();
+      const action = inspectAction.dataset.inspectAction;
+      const kind = inspectAction.dataset.selectionKind;
+      const payload = inspectAction.dataset.selectionPayload;
+      if (!action || !kind || !payload) return;
+      if (kind === "backpack") {
+        const item = inventoryRenderState.inventoryById.get(payload);
+        if (!item) return;
+        if (action === "equip") handlers.onEquipItem(item);
+        else if (action === "drop") handlers.onDropItem(item);
+      } else if (kind === "equipment" && action === "unequip") {
+        handlers.onUnequipSlot(payload as ItemSlotType);
+      }
+      return;
+    }
+
+    // Close button
+    if (target.closest(".inventory-close")) {
+      event.preventDefault();
+      handlers.onClose();
+      return;
+    }
+
+    // Backpack / equipment slots
+    const selection = resolveSelectionFromElement(target);
+    if (selection) {
+      event.preventDefault();
+      event.stopPropagation();
+      handlers.onSelect(selection);
+      if (selection.kind === "backpack") {
+        const item = resolveSelectionItem(selection);
+        if (item) handlers.onEquipItem(item);
+      } else {
+        handlers.onUnequipSlot(selection.slot);
+      }
+      return;
+    }
+
+    // Click on empty overlay area → close context menu but keep window open.
+    if (!target.closest(".inventory-context-menu")) {
+      handlers.onCloseContextMenu();
+    }
+  });
+
+  refs.inventoryOverlay.addEventListener("contextmenu", (event) => {
+    const target = event.target as HTMLElement | null;
+    event.preventDefault();
+    if (!target) return;
+    const selection = resolveSelectionFromElement(target);
+    if (!selection) {
+      handlers.onCloseContextMenu();
+      return;
+    }
+    handlers.onSelect(selection);
+    handlers.onOpenContextMenu(selection, { x: event.clientX, y: event.clientY });
+  });
+
+  // Hover to select (live tooltip). Use mouseover with delegation.
+  refs.inventoryOverlay.addEventListener("mouseover", (event) => {
+    const target = event.target as HTMLElement | null;
+    const selection = resolveSelectionFromElement(target);
+    if (selection) {
+      handlers.onSelect(selection);
+    }
+  });
+
+  refs.backpackFilter.addEventListener("change", () => {
+    handlers.onChangeFilter(refs.backpackFilter.value as InventoryFilter);
+  });
+  refs.backpackSort.addEventListener("change", () => {
+    handlers.onChangeSort(refs.backpackSort.value as InventorySort);
+  });
+
+  // Keyboard shortcuts within the inventory window.
+  refs.inventoryOverlay.addEventListener("keydown", (event) => {
+    if (isInteractiveInput(event.target)) return;
+    const key = event.key;
+    if (key === "Escape") {
+      event.preventDefault();
+      handlers.onCloseContextMenu();
+      handlers.onClose();
+    } else if (key === "Delete" || key === "Backspace") {
+      event.preventDefault();
+      const selection = resolveSelectionFromElement(document.activeElement as HTMLElement | null);
+      const active = selection ?? null;
+      if (active?.kind === "backpack") {
+        const item = resolveSelectionItem(active);
+        if (item) handlers.onDropItem(item);
+      }
+    } else if (key === "Enter" || key === " ") {
+      const selection = resolveSelectionFromElement(document.activeElement as HTMLElement | null);
+      if (!selection) return;
+      event.preventDefault();
+      if (selection.kind === "backpack") {
+        const item = resolveSelectionItem(selection);
+        if (item) handlers.onEquipItem(item);
+      } else {
+        handlers.onUnequipSlot(selection.slot);
+      }
+    }
+  });
+}
+
+function paperdollMarkup(profile: SaveProfile, selection: InventorySelection | null): string {
+  return paperdollLayout
+    .map(({ slot, label, cell }) => {
+      const equippedId = profile.equipped[slot];
+      const item = equippedId ? inventoryRenderState.inventoryById.get(equippedId) : null;
+      const selected =
+        selection?.kind === "equipment" && selection.slot === slot ? " paperdoll__slot--selected" : "";
       if (!item) {
         return `
           <button
             type="button"
-            class="equip-slot equip-slot--icon-only equip-slot--empty"
-            data-slot="${slot}"
-            title="${label} slot"
-            aria-label="${label} slot"
+            class="paperdoll__slot paperdoll__slot--${cell} paperdoll__slot--empty${selected}"
+            data-equipment-slot="${slot}"
+            tabindex="0"
+            title="${label} slot (empty)"
+            aria-label="${label} slot, empty"
           >
+            <span class="paperdoll__label">${label}</span>
             <span class="item-icon item-icon--large item-icon--empty">${renderInventoryIcon(slot)}</span>
+            <span class="paperdoll__item-name">Empty</span>
           </button>
         `;
       }
       return `
         <button
           type="button"
-          class="equip-slot equip-slot--icon-only ${rarityClass(item.rarity)}"
-          data-slot="${slot}"
-          title="${item.name}"
-          aria-label="${label}: ${item.name}"
+          class="paperdoll__slot paperdoll__slot--${cell} ${rarityClass(item.rarity)}${selected}"
+          data-equipment-slot="${slot}"
+          tabindex="0"
+          title="${label}: ${item.name}"
+          aria-label="${label}: ${item.name}. Click to unequip."
         >
+          <span class="paperdoll__label">${label}</span>
           <span class="item-icon item-icon--large">${renderInventoryIcon(slot, item.family)}</span>
+          <span class="paperdoll__item-name">${item.name}</span>
         </button>
       `;
     })
     .join("");
+}
 
-  const visibleBackpackSlots = Math.max(BACKPACK_CAPACITY, backpackItems.length);
-  const backpackMarkup = Array.from({ length: visibleBackpackSlots }, (_, index) => {
-    const item = backpackItems[index];
+function backpackMarkup(items: GeneratedItemInstance[], selection: InventorySelection | null): string {
+  const visibleSlots = Math.max(BACKPACK_CAPACITY, items.length);
+  return Array.from({ length: visibleSlots }, (_, index) => {
+    const item = items[index];
     if (!item) {
       return `<div class="backpack-slot backpack-slot--icon-only backpack-slot--empty" aria-hidden="true"></div>`;
     }
+    const selected = selection?.kind === "backpack" && selection.itemId === item.id ? " backpack-slot--selected" : "";
     return `
       <button
         type="button"
-        class="backpack-slot backpack-slot--icon-only ${rarityClass(item.rarity)}"
-        data-backpack-index="${index}"
+        class="backpack-slot backpack-slot--icon-only ${rarityClass(item.rarity)}${selected}"
+        data-backpack-item-id="${item.id}"
+        tabindex="0"
         title="${item.name}"
-        aria-label="${item.name}"
+        aria-label="${item.name}. Click to equip, right-click for options."
       >
         <span class="item-icon item-icon--large">${renderInventoryIcon(item.slot, item.family)}</span>
+        <span class="backpack-slot__rarity" aria-hidden="true"></span>
       </button>
     `;
   }).join("");
-
-  refs.equipmentPanel.innerHTML = `
-    <h2>Equipment</h2>
-    <div class="build-summary">
-      <p><strong>Level:</strong> ${profile.level} / ${profile.xp} xp</p>
-      <p><strong>Weapon:</strong> ${loadout.equipment.weapon.name}</p>
-      <p><strong>Special:</strong> ${loadout.equipment.weapon.special?.name ?? "None"}</p>
-      <p><strong>Stats:</strong> STR ${loadout.combatStats.primary[StatType.Strength].toFixed(1)} / INT ${loadout.combatStats.primary[StatType.Intelligence].toFixed(1)} / DEX ${loadout.combatStats.primary[StatType.Dexterity].toFixed(1)}</p>
-    </div>
-    <div class="equipment-grid">${equipmentMarkup}</div>
-  `;
-
-  refs.backpackPanel.innerHTML = `
-    <h2>Backpack</h2>
-    <p class="backpack-copy">${BACKPACK_CAPACITY} slots / ${backpackItems.length} used. Click an item to equip it.</p>
-    <div class="backpack-grid">${backpackMarkup}</div>
-  `;
-  for (const slotButton of refs.equipmentPanel.querySelectorAll<HTMLButtonElement>(".equip-slot")) {
-    slotButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const slot = slotButton.dataset.slot as ItemSlotType | undefined;
-      if (slot) {
-        onUnequipSlot(slot);
-      }
-    });
-    slotButton.addEventListener("mouseenter", () => {
-      const slot = slotButton.dataset.slot as ItemSlotType | undefined;
-      onHoverItem(slot ? (inventoryById.get(profile.equipped[slot]) ?? null) : null);
-    });
-    slotButton.addEventListener("mouseleave", () => onHoverItem(null));
-  }
-
-  for (const backpackButton of refs.backpackPanel.querySelectorAll<HTMLButtonElement>(".backpack-slot[data-backpack-index]")) {
-    backpackButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const index = Number(backpackButton.dataset.backpackIndex);
-      const item = Number.isInteger(index) ? backpackItems[index] : undefined;
-      if (item) {
-        onEquipItem(item);
-      }
-    });
-    backpackButton.addEventListener("mouseenter", () => {
-      const index = Number(backpackButton.dataset.backpackIndex);
-      onHoverItem(Number.isInteger(index) ? backpackItems[index] ?? null : null);
-    });
-    backpackButton.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const index = Number(backpackButton.dataset.backpackIndex);
-      const item = Number.isInteger(index) ? backpackItems[index] : undefined;
-      if (item) {
-        onOpenContextMenu(item, { x: event.clientX, y: event.clientY });
-      }
-    });
-    backpackButton.addEventListener("mouseleave", () => onHoverItem(null));
-  }
-
-  const activeContextMenu = contextMenu;
-  const selectedItem = activeContextMenu ? inventoryById.get(activeContextMenu.itemId) ?? null : null;
-  if (open && selectedItem && activeContextMenu) {
-    refs.inventoryContextMenu.innerHTML = `
-      <button type="button" class="inventory-context-menu__action" data-action="equip">Equip</button>
-      <button type="button" class="inventory-context-menu__action inventory-context-menu__action--danger" data-action="drop">Drop</button>
-    `;
-    refs.inventoryContextMenu.style.left = `${Math.min(activeContextMenu.x, window.innerWidth - 144)}px`;
-    refs.inventoryContextMenu.style.top = `${Math.min(activeContextMenu.y, window.innerHeight - 108)}px`;
-    setScreenVisibility(refs.inventoryContextMenu, true);
-    for (const actionButton of refs.inventoryContextMenu.querySelectorAll<HTMLButtonElement>(".inventory-context-menu__action")) {
-      actionButton.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const action = actionButton.dataset.action;
-        if (action === "equip" || action === "drop") {
-          onContextAction(action, selectedItem);
-        }
-      });
-    }
-  }
-
-  renderTooltip(refs, hoveredItem, profile);
 }
 
-export function renderTooltip(refs: DomRefs, item: GeneratedItemInstance | null, profile: SaveProfile | null): void {
-  if (!item) {
-    refs.tooltip.textContent = profile
-      ? "Hover an equipped slot or backpack item to inspect its rolls and synergies."
-      : "Hover an item to inspect its rolls.";
+function statsMarkup(profile: SaveProfile): string {
+  const loadout = materializeLoadout(profile);
+  const primary = loadout.combatStats.primary;
+  return `
+    <div class="stats-row stats-row--identity">
+      <div>
+        <p class="stats-name">${loadout.equipment.weapon.name}</p>
+        <p class="stats-sub">${loadout.equipment.weapon.family ?? "—"} · ${loadout.equipment.weapon.special?.name ?? "no special"}</p>
+      </div>
+      <div class="stats-level">
+        <span>Lvl</span>
+        <strong>${profile.level}</strong>
+        <small>${profile.xp} xp</small>
+      </div>
+    </div>
+    <dl class="stats-grid">
+      <div><dt>Health</dt><dd>${Math.round(loadout.combatStats.maxHealth)}</dd></div>
+      <div><dt>Armor</dt><dd>${Math.round(loadout.combatStats.armor)}</dd></div>
+      <div><dt>Attack Rate</dt><dd>${loadout.combatStats.attackRate.toFixed(2)}/s</dd></div>
+      <div><dt>Crit</dt><dd>${Math.round(loadout.combatStats.critChance * 100)}%</dd></div>
+      <div><dt>Status</dt><dd>${Math.round(loadout.combatStats.statusChance * 100)}%</dd></div>
+      <div><dt>Move</dt><dd>${loadout.combatStats.moveSpeed.toFixed(2)}</dd></div>
+      <div><dt>STR</dt><dd>${primary[StatType.Strength].toFixed(1)}</dd></div>
+      <div><dt>INT</dt><dd>${primary[StatType.Intelligence].toFixed(1)}</dd></div>
+      <div><dt>DEX</dt><dd>${primary[StatType.Dexterity].toFixed(1)}</dd></div>
+    </dl>
+  `;
+}
+
+function renderContextMenu(refs: DomRefs, state: InventoryContextMenuState | null): void {
+  if (!state) {
+    setScreenVisibility(refs.inventoryContextMenu, false);
+    refs.inventoryContextMenu.innerHTML = "";
     return;
   }
-  const compareItem = profile ? profile.inventory.find((entry) => entry.id === profile.equipped[item.slot]) : null;
-  const compareLines = compareItem && compareItem.id !== item.id ? ["", `Compare: ${compareItem.name}`, ...compareItem.tooltip] : [];
+  const item = resolveSelectionItem(state.selection);
+  const kind = state.selection.kind;
+  let payload = "";
+  let title = "Item";
+  let sub = "";
+  let actions = "";
+  if (kind === "backpack") {
+    if (!item) {
+      setScreenVisibility(refs.inventoryContextMenu, false);
+      return;
+    }
+    payload = state.selection.itemId;
+    title = item.name;
+    sub = `${item.slot.replace("_", " ")} · ${item.rarity}`;
+    actions = `
+      <button type="button" class="inventory-context-menu__action" data-context-action="equip">Equip</button>
+      <button type="button" class="inventory-context-menu__action inventory-context-menu__action--danger" data-context-action="drop">Drop</button>
+    `;
+  } else {
+    payload = state.selection.slot;
+    title = item ? item.name : `${state.selection.slot.replace("_", " ")} slot`;
+    sub = item ? `equipped · ${item.rarity}` : "empty";
+    actions = item
+      ? `<button type="button" class="inventory-context-menu__action" data-context-action="unequip">Unequip</button>`
+      : `<p class="inventory-context-menu__empty">Nothing equipped.</p>`;
+  }
+  refs.inventoryContextMenu.innerHTML = `
+    <div class="inventory-context-menu__card" data-selection-kind="${kind}" data-selection-payload="${payload}">
+      <header class="inventory-context-menu__header">
+        <strong>${title}</strong>
+        <span>${sub}</span>
+      </header>
+      ${actions}
+    </div>
+  `;
+  const clamped = clampMenuPosition(state.x, state.y);
+  refs.inventoryContextMenu.style.left = `${clamped.x}px`;
+  refs.inventoryContextMenu.style.top = `${clamped.y}px`;
+  setScreenVisibility(refs.inventoryContextMenu, true);
+}
+
+function renderInspectPanel(refs: DomRefs, item: GeneratedItemInstance | null, profile: SaveProfile | null, selection: InventorySelection | null): void {
+  if (!item) {
+    refs.inspectTitle.textContent = "Inspect";
+    refs.inspectSubtitle.textContent = profile ? "Select an item to see its rolls." : "Connect to load your profile.";
+    refs.tooltip.textContent = profile
+      ? "Click a worn slot or a backpack item to inspect its rolls and synergies."
+      : "Hover an item to inspect its rolls.";
+    refs.inspectActions.innerHTML = "";
+    return;
+  }
+  refs.inspectTitle.textContent = item.name;
+  refs.inspectSubtitle.textContent = `${item.slot.replace("_", " ")} · ${item.rarity}${item.family ? ` · ${item.family}` : ""}`;
+
+  const compareItem = profile && selection?.kind === "backpack"
+    ? profile.inventory.find((entry) => entry.id === profile.equipped[item.slot])
+    : null;
+  const compareLines =
+    compareItem && compareItem.id !== item.id
+      ? ["", `Compare to equipped · ${compareItem.name}`, ...compareItem.tooltip]
+      : [];
   refs.tooltip.textContent = [...item.tooltip, ...compareLines].join("\n");
+
+  if (selection?.kind === "backpack") {
+    refs.inspectActions.innerHTML = `
+      <button type="button" class="inspect-action" data-inspect-action="equip" data-selection-kind="backpack" data-selection-payload="${item.id}">Equip</button>
+      <button type="button" class="inspect-action inspect-action--danger" data-inspect-action="drop" data-selection-kind="backpack" data-selection-payload="${item.id}">Drop</button>
+    `;
+  } else if (selection?.kind === "equipment") {
+    refs.inspectActions.innerHTML = `
+      <button type="button" class="inspect-action" data-inspect-action="unequip" data-selection-kind="equipment" data-selection-payload="${selection.slot}">Unequip</button>
+    `;
+  } else {
+    refs.inspectActions.innerHTML = "";
+  }
+}
+
+export function renderInventory(
+  refs: DomRefs,
+  profile: SaveProfile | null,
+  open: boolean,
+  selection: InventorySelection | null,
+  contextMenu: InventoryContextMenuState | null,
+  filter: InventoryFilter,
+  sort: InventorySort,
+): void {
+  setScreenVisibility(refs.inventoryOverlay, open);
+  if (!open) {
+    setScreenVisibility(refs.inventoryContextMenu, false);
+    refs.inventoryContextMenu.innerHTML = "";
+  }
+
+  inventoryRenderState.profile = profile;
+  inventoryRenderState.inventoryById = new Map();
+  inventoryRenderState.backpackOrder = [];
+
+  const paperdollRoot = refs.equipmentPanel.querySelector<HTMLDivElement>(".paperdoll");
+  if (!profile) {
+    if (paperdollRoot) paperdollRoot.innerHTML = `<p class="panel-subtitle">Connect to load your profile.</p>`;
+    refs.inventoryStatsPanel.innerHTML = "";
+    refs.backpackGrid.innerHTML = `<p class="panel-subtitle">No items available.</p>`;
+    refs.backpackCount.textContent = `0 / ${BACKPACK_CAPACITY}`;
+    renderInspectPanel(refs, null, profile, null);
+    renderContextMenu(refs, null);
+    return;
+  }
+
+  inventoryRenderState.inventoryById = new Map(profile.inventory.map((entry) => [entry.id, entry]));
+  const equippedIds = new Set(Object.values(profile.equipped));
+  const rawBackpack = profile.inventory.filter((entry) => !equippedIds.has(entry.id));
+  const filtered = filterBackpack(rawBackpack, filter);
+  const sorted = sortBackpack(filtered, sort);
+  inventoryRenderState.backpackOrder = sorted;
+
+  if (paperdollRoot) {
+    paperdollRoot.innerHTML = paperdollMarkup(profile, selection);
+  }
+  refs.inventoryStatsPanel.innerHTML = statsMarkup(profile);
+  refs.backpackGrid.innerHTML = backpackMarkup(sorted, selection);
+  refs.backpackCount.textContent = `${rawBackpack.length} / ${BACKPACK_CAPACITY}`;
+
+  if (refs.backpackFilter.value !== filter) refs.backpackFilter.value = filter;
+  if (refs.backpackSort.value !== sort) refs.backpackSort.value = sort;
+
+  renderInspectPanel(refs, resolveSelectionItem(selection), profile, selection);
+  if (open) {
+    renderContextMenu(refs, contextMenu);
+  }
+}
+
+export function renderTooltip(refs: DomRefs, selection: InventorySelection | null, profile: SaveProfile | null): void {
+  inventoryRenderState.profile = profile;
+  if (profile && inventoryRenderState.inventoryById.size === 0) {
+    inventoryRenderState.inventoryById = new Map(profile.inventory.map((entry) => [entry.id, entry]));
+  }
+  renderInspectPanel(refs, resolveSelectionItem(selection), profile, selection);
 }

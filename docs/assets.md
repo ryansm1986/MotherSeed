@@ -5,13 +5,15 @@ MotherSeed keeps third-party packs in two layers:
 - `assets/raw/*`: extracted source packs, not committed
 - `packages/client/public/assets/packs/*`: staged runtime files and metadata, safe for the web client to consume
 
-Google Drive based packs can now be fetched automatically into `assets/raw`.
+Google Drive folders and direct ZIP downloads can now be fetched automatically into `assets/raw`.
 
 ## Current starter packs
 
 - `ultimate-fantasy-rts`
 - `rpg-character-pack`
 - `textured-fantasy-nature-pack`
+- `ultimate-monsters`
+- `kenney-castle-kit`
 
 Their canonical source URLs live in `assets/packs.manifest.json`.
 
@@ -22,6 +24,11 @@ Their canonical source URLs live in `assets/packs.manifest.json`.
 3. Check `packages/client/public/assets/packs/index.json` and the per-pack `pack.json` files.
 
 If a provider changes later, update the manifest instead of touching scene code.
+
+## Provider support
+
+- `google-drive-folder`: crawls and mirrors a public Google Drive folder.
+- `direct-zip`: downloads an official ZIP archive and extracts it into the pack raw directory.
 
 ## Publishing rules
 
